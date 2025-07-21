@@ -1,7 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Modal } from "react-native";
-import { useColorScheme } from "react-native";
-import { cn } from "~/lib/utils";
+import { Modal, Text, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
 
 interface Option {
   label: string;
@@ -15,7 +13,11 @@ interface AppSelectProps {
   options: Option[];
   error?: string;
   placeholder?: string;
-  containerStyle?: any;
+  containerStyle?: ViewStyle;
+  labelStyle?: TextStyle;
+  selectStyle?: ViewStyle;
+  optionStyle?: ViewStyle;
+  optionTextStyle?: TextStyle;
 }
 
 export default function AppSelect({
@@ -26,103 +28,66 @@ export default function AppSelect({
   error,
   placeholder = "Select an option",
   containerStyle,
+  labelStyle,
+  selectStyle,
+  optionStyle,
+  optionTextStyle
 }: AppSelectProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const selectedOption = options.find((opt) => opt.value === value);
-  const colorScheme = useColorScheme();
-  const isDarkColorScheme = colorScheme === "dark";
 
   return (
-    <View className="w-full mb-4">
-      {label && (
-        <Text
-          className={cn(
-            isDarkColorScheme ? "#6b7280" : "#9ca3af",
-            "text-sm font-medium mb-2"
-          )}
-        >
-          {label}
-        </Text>
-      )}
-
+    <View style={[{ width: '100%', marginBottom: 16 }, containerStyle]}>
+      {label && <Text style={[{ fontSize: 14, fontWeight: '500', marginBottom: 6, color: '#374151' }, labelStyle]}>{label}</Text>}
       <TouchableOpacity
-        className={cn(
-          "w-full h-10 rounded-md border border-gray-300 px-3 justify-center bg-white dark:bg-gray-800",
-          error && "border-red-500"
-        )}
+        style={[
+          {
+            width: '100%',
+            height: 44,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: error ? '#ef4444' : '#d1d5db',
+            paddingHorizontal: 14,
+            justifyContent: 'center',
+            backgroundColor: '#fff',
+          },
+          selectStyle
+        ]}
         onPress={() => setModalVisible(true)}
       >
-        <Text
-          className={cn(
-            "text-sm",
-            value
-              ? isDarkColorScheme
-                ? "text-white"
-                : "text-black"
-              : isDarkColorScheme
-              ? "text-gray-400"
-              : "text-gray-500"
-          )}
-        >
+        <Text style={{ fontSize: 16, color: value ? '#111827' : '#9ca3af' }}>
           {selectedOption?.label || placeholder}
         </Text>
       </TouchableOpacity>
-
-      {error && <Text className="text-red-500 text-sm mt-1">{error}</Text>}
-
+      {error && <Text style={{ color: '#ef4444', fontSize: 13, marginTop: 4 }}>{error}</Text>}
       <Modal
         visible={modalVisible}
         transparent
         animationType="slide"
         onRequestClose={() => setModalVisible(false)}
       >
-        <View className="flex-1 justify-end bg-black/50">
-          <View
-            className={cn(
-              "rounded-t-2xl p-4",
-              isDarkColorScheme ? "bg-gray-800" : "bg-white"
-            )}
-          >
-            <Text
-              className={cn(
-                "text-lg font-bold mb-4 text-center",
-                isDarkColorScheme ? "text-white" : "text-black"
-              )}
-            >
-              {label || "Select"}
-            </Text>
-
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <View style={{ borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fff', padding: 20 }}>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 16, textAlign: 'center', color: '#111827' }}>{label || 'Select'}</Text>
             {options.map((option) => (
               <TouchableOpacity
                 key={option.value}
-                className="py-3 border-b border-gray-200 dark:border-gray-700"
+                style={[{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }, optionStyle]}
                 onPress={() => {
                   onValueChange(option.value);
                   setModalVisible(false);
                 }}
               >
-                <Text
-                  className={cn(
-                    "text-base text-center",
-                    value === option.value
-                      ? "text-blue-500 font-bold"
-                      : isDarkColorScheme
-                      ? "text-white"
-                      : "text-black"
-                  )}
-                >
+                <Text style={[
+                  { fontSize: 16, textAlign: 'center', color: value === option.value ? '#2563eb' : '#111827', fontWeight: value === option.value ? 'bold' : 'normal' },
+                  optionTextStyle
+                ]}>
                   {option.label}
                 </Text>
               </TouchableOpacity>
             ))}
-
-            <TouchableOpacity
-              className="mt-4 py-3"
-              onPress={() => setModalVisible(false)}
-            >
-              <Text className="text-base text-red-500 text-center font-bold">
-                Cancel
-              </Text>
+            <TouchableOpacity style={{ marginTop: 16, paddingVertical: 14 }} onPress={() => setModalVisible(false)}>
+              <Text style={{ fontSize: 16, color: '#ef4444', textAlign: 'center', fontWeight: 'bold' }}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>

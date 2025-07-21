@@ -1,10 +1,8 @@
 import React from "react";
 import {
-  View,
-  TextInputProps,
-  StyleSheet,
   Text,
-  useColorScheme,
+  TextInputProps,
+  View
 } from "react-native";
 import { Input } from "~/components/ui/input";
 import { cn } from "~/lib/utils";
@@ -21,15 +19,13 @@ const AppInput: React.FC<AppInputProps> = ({
   style,
   ...props
 }) => {
-  const colorScheme = useColorScheme();
-  const isDarkColorScheme = colorScheme === "dark";
 
   return (
     <View className="w-full mb-4">
       {label && (
         <Text
           className={cn(
-            isDarkColorScheme ? "text-gray-500" : "text-gray-400",
+            "text-gray-400",
             "text-sm font-medium mb-2"
           )}
         >
@@ -38,10 +34,10 @@ const AppInput: React.FC<AppInputProps> = ({
       )}
       <Input
         className={cn(
-          `w-full h-10 rounded-md border border-gray-300 ${isDarkColorScheme ? "text-white" : "text-black"} px-3 text-sm focus:border-blue-500 focus:ring-blue-500`,
+          `w-full h-10 rounded-md border border-gray-300 ${ "text-black"} px-3 text-sm focus:border-blue-500 focus:ring-blue-500`,
           error && "border-red-500 focus:border-red-500"
         )}
-        placeholderTextColor={isDarkColorScheme ? "text-gray-500" : "text-gray-400"}
+        placeholderTextColor={"text-gray-400"}
         {...props}
       />
       {error && <Text className="text-red-500 text-sm mt-1">{error}</Text>}

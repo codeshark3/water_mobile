@@ -1,27 +1,31 @@
 import { Text, View, ViewProps } from "react-native";
-import { cn } from "~/lib/utils";
 
 interface FormFieldProps extends ViewProps {
   label?: string;
   error?: string;
+  labelStyle?: any;
+  errorStyle?: any;
+  containerStyle?: any;
 }
 
 export function FormField({
   label,
   error,
-  className,
+  labelStyle,
+  errorStyle,
+  containerStyle,
   children,
   ...props
 }: FormFieldProps) {
   return (
-    <View className={cn("w-full mb-4", className)} {...props}>
+    <View style={[{ width: '100%', marginBottom: 16 }, containerStyle]} {...props}>
       {label && (
-        <Text className="text-sm font-medium text-gray-700 mb-2">
+        <Text style={[{ fontSize: 14, fontWeight: '500', marginBottom: 6, color: '#374151' }, labelStyle]}>
           {label}
         </Text>
       )}
       {children}
-      {error && <Text className="text-red-500 text-sm mt-1">{error}</Text>}
+      {error && <Text style={[{ color: '#ef4444', fontSize: 13, marginTop: 4 }, errorStyle]}>{error}</Text>}
     </View>
   );
 }

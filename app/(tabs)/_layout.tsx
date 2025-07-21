@@ -2,57 +2,38 @@ import { Redirect, Tabs } from "expo-router";
 import React from "react";
 import { Platform } from "react-native";
 import Screen from "~/components/ui/Screen";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HapticTab } from "~/components/HapticTab";
-
 
 import { FontAwesome, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuthStore } from "~/store/useAuthStore";
 
 export default function TabLayout() {
- 
   const { user } = useAuthStore();
+  const insets = useSafeAreaInsets();
+  
   if (!user) {
     return <Redirect href="/login" />;
   }
+  
   return (
     <Screen>
       <Tabs
         screenOptions={{
-       
           headerShown: false,
           tabBarButton: HapticTab,
-          tabBarStyle: Platform.select({
-            ios: {
-              position: "absolute",
-              backgroundColor: "transparent",
-              borderTopWidth: 0,
-              elevation: 0,
-              height: 90,
-              paddingBottom: 20,
-            },
-              default: {
-                backgroundColor:
-              "#FFFFFA",
-              borderTopColor:
-                "#E5E5E5",
-              borderTopWidth: 1,
-              height: 65,
-              paddingBottom: 10,
-              elevation: 8,
-              shadowColor: "#000",
-              shadowOffset: {
-                width: 0,
-                height: -2,
-              },
-              shadowOpacity: 0.1,
-              shadowRadius: 3,
-            },
-          }),
+          tabBarStyle: {
+            backgroundColor: '#fff',
+            borderTopWidth: 0,
+            height: 60,
+            paddingBottom: 6,
+            paddingTop: 6,
+            elevation: 3,
+          },
           tabBarLabelStyle: {
             fontSize: 12,
-            fontWeight: "500",
-            marginTop: 2,
+            fontWeight: '600',
           },
         }}
       >

@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import React, { useState } from "react";
 import { Alert, Button, Image, ScrollView, Text, View } from "react-native";
 import AppInput from "~/components/ui/AppInput";
@@ -7,7 +7,6 @@ import AppSelect from "~/components/ui/AppSelect";
 import Screen from "~/components/ui/Screen";
 import { uploadTest } from "~/services/sync";
 import { useAuthStore } from "~/store/useAuthStore";
-
 type FormData = {
   name: string;
   age: number;
@@ -164,8 +163,8 @@ export default function CreateTest() {
         );
       } else if (result.success) {
         Alert.alert("Success", "Test created and uploaded successfully!");
-        resetForm();
-        router.push("/(tabs)/tests");
+       // resetForm();
+        //router.push("/(tabs)/tests");
       } else {
         Alert.alert(
           "Warning",
@@ -180,6 +179,8 @@ export default function CreateTest() {
 
   return (
     <Screen>
+      
+      <Stack.Screen options={{ headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={{ flex: 1, padding: 20 }}>
           <Text style={{ fontSize: 20, fontWeight: "bold", marginBottom: 10 }}>

@@ -3,7 +3,7 @@ import { Test } from "~/db/schema";
 import { checkConnectivity } from "~/utils/network";
 
 // Replace with your actual API endpoint
-const API_ENDPOINT = "http://192.168.24.153:3000/flask-api/python";
+const API_ENDPOINT = "http://192.168.164.153:3000/flask-api/get-mobile-data";
 
 type TestData = Omit<Test, 'id'>;
 interface UploadFile {
@@ -174,20 +174,52 @@ export const syncPendingTests = async () => {
         
         // Add image data if present
         if (test.onchoImage) {
-          const blob = dataURLtoBlob(test.onchoImage);
-          formData.append('onchoImage', blob, 'onchoImage.jpg');
+          if (test.onchoImage.startsWith('file://')) {
+            formData.append('onchoImage', {
+              uri: test.onchoImage,
+              name: 'onchoImage.jpg',
+              type: 'image/jpeg',
+            } as any);
+          } else if (test.onchoImage.startsWith('data:')) {
+            const blob = dataURLtoBlob(test.onchoImage);
+            formData.append('onchoImage', blob, 'onchoImage.jpg');
+          }
         }
         if (test.schistoImage) {
-          const blob = dataURLtoBlob(test.schistoImage);
-          formData.append('schistoImage', blob, 'schistoImage.jpg');
+          if (test.schistoImage.startsWith('file://')) {
+            formData.append('schistoImage', {
+              uri: test.schistoImage,
+              name: 'schistoImage.jpg',
+              type: 'image/jpeg',
+            } as any);
+          } else if (test.schistoImage.startsWith('data:')) {
+            const blob = dataURLtoBlob(test.schistoImage);
+            formData.append('schistoImage', blob, 'schistoImage.jpg');
+          }
         }
         if (test.lfImage) {
-          const blob = dataURLtoBlob(test.lfImage);
-          formData.append('lfImage', blob, 'lfImage.jpg');
+          if (test.lfImage.startsWith('file://')) {
+            formData.append('lfImage', {
+              uri: test.lfImage,
+              name: 'lfImage.jpg',
+              type: 'image/jpeg',
+            } as any);
+          } else if (test.lfImage.startsWith('data:')) {
+            const blob = dataURLtoBlob(test.lfImage);
+            formData.append('lfImage', blob, 'lfImage.jpg');
+          }
         }
         if (test.helminthImage) {
-          const blob = dataURLtoBlob(test.helminthImage);
-          formData.append('helminthImage', blob, 'helminthImage.jpg');
+          if (test.helminthImage.startsWith('file://')) {
+            formData.append('helminthImage', {
+              uri: test.helminthImage,
+              name: 'helminthImage.jpg',
+              type: 'image/jpeg',
+            } as any);
+          } else if (test.helminthImage.startsWith('data:')) {
+            const blob = dataURLtoBlob(test.helminthImage);
+            formData.append('helminthImage', blob, 'helminthImage.jpg');
+          }
         }
 
         // Replace with your actual API endpoint

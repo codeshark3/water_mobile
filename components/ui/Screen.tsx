@@ -1,9 +1,6 @@
 import React from "react";
-import { View, ViewStyle, StyleSheet, SafeAreaView } from "react-native";
-import OfflineBar from "~/components/OfflineNotice";
-import Constants from "expo-constants";
-import { checkConnectivity } from "~/utils/network";
-
+import { StyleSheet, View, ViewStyle } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 interface ScreenProps {
   children: React.ReactNode;
   style?: ViewStyle;
@@ -21,8 +18,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
 
-    paddingTop: Constants.statusBarHeight,
-    paddingHorizontal: 15,
+    // paddingTop: Constants.statusBarHeight,
+   paddingHorizontal: 3,
   },
   view: {
     flex: 1,

@@ -1,52 +1,50 @@
 import * as React from "react";
 import { Text, TextStyle, View, ViewStyle } from "react-native";
-import { cn } from "~/lib/utils";
 
 interface CardProps {
   children: React.ReactNode;
-  className?: string;
   style?: ViewStyle;
 }
 
 interface CardHeaderProps {
   children: React.ReactNode;
-  className?: string;
   style?: ViewStyle;
 }
 
 interface CardTitleProps {
   children: React.ReactNode;
-  className?: string;
   style?: TextStyle;
 }
 
 interface CardDescriptionProps {
   children: React.ReactNode;
-  className?: string;
   style?: TextStyle;
 }
 
 interface CardContentProps {
   children: React.ReactNode;
-  className?: string;
   style?: ViewStyle;
 }
 
 interface CardFooterProps {
   children: React.ReactNode;
-  className?: string;
   style?: ViewStyle;
 }
 
 const Card = React.forwardRef<View, CardProps>(
-  ({ children, className, style }, ref) => (
+  ({ children, style }, ref) => (
     <View
       ref={ref}
-      className={cn(
-        "rounded-lg border border-gray-200 bg-white shadow-sm",
-        className
-      )}
-      style={style}
+      style={[
+        {
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: '#e5e7eb',
+          backgroundColor: '#fff',
+          // shadow styles can be added here if needed
+        },
+        style,
+      ]}
     >
       {children}
     </View>
@@ -55,11 +53,13 @@ const Card = React.forwardRef<View, CardProps>(
 Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<View, CardHeaderProps>(
-  ({ children, className, style }, ref) => (
+  ({ children, style }, ref) => (
     <View
       ref={ref}
-      className={cn("flex flex-col space-y-2 p-6", className)}
-      style={style}
+      style={[
+        { flexDirection: 'column', gap: 6, padding: 24 },
+        style,
+      ]}
     >
       {children}
     </View>
@@ -68,14 +68,13 @@ const CardHeader = React.forwardRef<View, CardHeaderProps>(
 CardHeader.displayName = "CardHeader";
 
 const CardTitle = React.forwardRef<Text, CardTitleProps>(
-  ({ children, className, style }, ref) => (
+  ({ children, style }, ref) => (
     <Text
       ref={ref}
-      className={cn(
-        "text-xl font-semibold text-gray-900 leading-tight",
-        className
-      )}
-      style={style}
+      style={[
+        { fontWeight: '600', fontSize: 20, color: '#111827', marginBottom: 2 },
+        style,
+      ]}
     >
       {children}
     </Text>
@@ -84,11 +83,13 @@ const CardTitle = React.forwardRef<Text, CardTitleProps>(
 CardTitle.displayName = "CardTitle";
 
 const CardDescription = React.forwardRef<Text, CardDescriptionProps>(
-  ({ children, className, style }, ref) => (
+  ({ children, style }, ref) => (
     <Text
       ref={ref}
-      className={cn("text-sm text-gray-600", className)}
-      style={style}
+      style={[
+        { fontSize: 14, color: '#6b7280', marginBottom: 2 },
+        style,
+      ]}
     >
       {children}
     </Text>
@@ -97,11 +98,13 @@ const CardDescription = React.forwardRef<Text, CardDescriptionProps>(
 CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<View, CardContentProps>(
-  ({ children, className, style }, ref) => (
-    <View 
-      ref={ref} 
-      className={cn("p-6 pt-0", className)} 
-      style={style}
+  ({ children, style }, ref) => (
+    <View
+      ref={ref}
+      style={[
+        { padding: 24, paddingTop: 0 },
+        style,
+      ]}
     >
       {children}
     </View>
@@ -110,11 +113,13 @@ const CardContent = React.forwardRef<View, CardContentProps>(
 CardContent.displayName = "CardContent";
 
 const CardFooter = React.forwardRef<View, CardFooterProps>(
-  ({ children, className, style }, ref) => (
+  ({ children, style }, ref) => (
     <View
       ref={ref}
-      className={cn("flex flex-row items-center p-6 pt-0", className)}
-      style={style}
+      style={[
+        { flexDirection: 'row', alignItems: 'center', padding: 24, paddingTop: 0 },
+        style,
+      ]}
     >
       {children}
     </View>
@@ -135,6 +140,8 @@ export {
     CardContentProps,
     CardDescriptionProps,
     CardFooterProps,
-    CardHeaderProps, CardProps, CardTitleProps
+    CardHeaderProps,
+    CardProps,
+    CardTitleProps
   };
 

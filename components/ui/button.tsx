@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Pressable, Text, TextStyle, ViewStyle } from "react-native";
-import { cn } from "~/lib/utils";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
 type ButtonSize = "sm" | "md" | "lg";
@@ -11,7 +10,6 @@ interface ButtonProps {
   disabled?: boolean;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  className?: string;
   style?: ViewStyle;
   textStyle?: TextStyle;
 }
@@ -23,75 +21,60 @@ const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>
     disabled = false, 
     variant = "primary", 
     size = "md",
-    className,
     style,
     textStyle
   }, ref) => {
-    
-    const getButtonClasses = (): string => {
-      const baseClasses = "flex items-center justify-center rounded-md";
-      
-      const variantClasses = {
-        primary: "bg-blue-500 active:bg-blue-600",
-        secondary: "bg-gray-200 active:bg-gray-300",
-        outline: "border border-gray-300 bg-transparent active:bg-gray-50",
-        ghost: "bg-transparent active:bg-gray-100",
-        destructive: "bg-red-500 active:bg-red-600"
+    const getButtonStyle = (): ViewStyle => {
+      let backgroundColor = '#2563eb';
+      let borderColor = 'transparent';
+      let borderWidth = 0;
+      if (variant === 'secondary') backgroundColor = '#e5e7eb';
+      if (variant === 'outline') {
+        backgroundColor = 'transparent';
+        borderColor = '#d1d5db';
+        borderWidth = 1;
+      }
+      if (variant === 'ghost') backgroundColor = 'transparent';
+      if (variant === 'destructive') backgroundColor = '#ef4444';
+      let paddingVertical = 12, paddingHorizontal = 20;
+      if (size === 'sm') { paddingVertical = 8; paddingHorizontal = 12; }
+      if (size === 'lg') { paddingVertical = 16; paddingHorizontal = 28; }
+      return {
+        backgroundColor,
+        borderColor,
+        borderWidth,
+        borderRadius: 8,
+        opacity: disabled ? 0.5 : 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical,
+        paddingHorizontal,
+        ...style
       };
-      
-      const sizeClasses = {
-        sm: "px-3 py-2",
-        md: "px-4 py-3",
-        lg: "px-6 py-4"
-      };
-      
-      const disabledClasses = disabled ? "opacity-50" : "";
-      
-      return cn(
-        baseClasses,
-        variantClasses[variant],
-        sizeClasses[size],
-        disabledClasses,
-        className
-      );
     };
-    
-    const getTextClasses = (): string => {
-      const baseTextClasses = "font-medium text-center";
-      
-      const variantTextClasses = {
-        primary: "text-white",
-        secondary: "text-gray-900",
-        outline: "text-gray-900",
-        ghost: "text-gray-900",
-        destructive: "text-white"
+    const getTextStyle = (): TextStyle => {
+      let color = '#fff';
+      if (variant === 'secondary' || variant === 'outline' || variant === 'ghost') color = '#111827';
+      if (variant === 'destructive') color = '#fff';
+      let fontSize = 16;
+      if (size === 'sm') fontSize = 14;
+      if (size === 'lg') fontSize = 18;
+      return {
+        color,
+        fontWeight: '600',
+        fontSize,
+        ...textStyle
       };
-      
-      const sizeTextClasses = {
-        sm: "text-sm",
-        md: "text-base",
-        lg: "text-lg"
-      };
-      
-      return cn(
-        baseTextClasses,
-        variantTextClasses[variant],
-        sizeTextClasses[size]
-      );
     };
-
     return (
       <Pressable
         ref={ref}
         onPress={onPress}
         disabled={disabled}
-        className={getButtonClasses()}
-        style={style}
+        style={getButtonStyle()}
       >
         {typeof children === 'string' ? (
-          <Text className={getTextClasses()} style={textStyle}>
-            {children}
-          </Text>
+          <Text style={getTextStyle()}>{children}</Text>
         ) : (
           children
         )}
@@ -99,7 +82,6 @@ const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>
     );
   }
 );
-
 Button.displayName = "Button";
 
 export { Button };

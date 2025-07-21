@@ -1,14 +1,12 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, FlatList } from "react-native";
-import { getTests } from "~/db/queries";
-import { tests as testsSchema } from "~/db/schema";
-import Screen from "~/components/ui/Screen";
-import TestCard from "~/components/TestCard";
-
-import { Link } from "expo-router";
-import { StyleSheet, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Link } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import TestCard from "~/components/TestCard";
 import AppInput from "~/components/ui/AppInput";
+import Screen from "~/components/ui/Screen";
+import { getTests } from "~/db/queries";
+import { Test } from "~/db/schema";
 // Add FAB component at the bottom of the screen
 const FloatingActionButton = () => {
   return (
@@ -19,7 +17,7 @@ const FloatingActionButton = () => {
     </Link>
   );
 };
-type Test = typeof testsSchema.$inferSelect;
+
 
 export default function TestsScreen() {
   const [tests, setTests] = useState<Test[]>([]);
@@ -54,12 +52,12 @@ export default function TestsScreen() {
         <AppInput
           placeholder="Search tests..."
           onChangeText={setSearchText}
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 16,  }}
         />
         <FlatList<Test>
           data={filteredTests}
           renderItem={({ item }) => <TestCard test={item} />}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) => item.id?.toString() ?? ""}
           onRefresh={fetchTests}
           refreshing={refreshing}
           contentContainerStyle={{ padding: 16 }}
@@ -78,16 +76,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     right: 20,
-    bottom: 20,
+    bottom: 10,
     backgroundColor: "#007AFF",
     borderRadius: 28,
-    elevation: 8,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
+    //elevation: 8,
+   
   },
 });

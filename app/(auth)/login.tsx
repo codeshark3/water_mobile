@@ -54,15 +54,13 @@ export default function Login() {
 
         <Button
           variant="primary"
-          className={`${
-            isLoading ? "bg-gray-400" : "bg-blue-500"
-          } p-4 rounded-lg items-center mt-4`}
+          size="lg"
           onPress={handleLogin}
           disabled={isLoading}
         >
-          <Text className="text-white text-base font-semibold">
+       
             {isLoading ? "Loading..." : "Login"}
-          </Text>
+       
         </Button>
 
         <Link href="/(auth)/register" className="mt-4 self-center">
