@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import AppText from "./ui/AppText";
 
 interface ChartData {
   name: string;
@@ -19,7 +20,7 @@ const ChartCard: React.FC<ChartCardProps> = ({ data, title = "Test Results" }) =
   const total = totalPositive + totalNegative;
 
   return (
-    <Card className="w-full">
+    <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
@@ -28,16 +29,16 @@ const ChartCard: React.FC<ChartCardProps> = ({ data, title = "Test Results" }) =
           {/* Summary Stats */}
           <View className="flex-row justify-between">
             <View className="items-center">
-              <Text className="text-2xl font-bold text-green-600">{totalPositive}</Text>
-              <Text className="text-sm text-muted-foreground">Positive</Text>
+              <AppText color="success" className="text-2xl font-bold">{totalPositive}</AppText>
+              <AppText color="muted" className="text-sm">Positive</AppText>
             </View>
             <View className="items-center">
-              <Text className="text-2xl font-bold text-red-600">{totalNegative}</Text>
-              <Text className="text-sm text-muted-foreground">Negative</Text>
+              <AppText color="danger" className="text-2xl font-bold">{totalNegative}</AppText>
+              <AppText color="muted" className="text-sm">Negative</AppText>
             </View>
             <View className="items-center">
-              <Text className="text-2xl font-bold text-blue-600">{total}</Text>
-              <Text className="text-sm text-muted-foreground">Total</Text>
+              <AppText color="primary" className="text-2xl font-bold">{total}</AppText>
+              <AppText color="muted" className="text-sm">Total</AppText>
             </View>
           </View>
 
@@ -45,7 +46,7 @@ const ChartCard: React.FC<ChartCardProps> = ({ data, title = "Test Results" }) =
           <View className="space-y-2">
             {data.map((item, index) => (
               <View key={index} className="space-y-1">
-                <Text className="text-sm font-medium">{item.name}</Text>
+                <AppText color="muted" className="text-sm font-medium">{item.name}</AppText>
                 <View className="flex-row space-x-2">
                   <View className="flex-1 bg-green-100 rounded">
                     <View 
@@ -61,8 +62,8 @@ const ChartCard: React.FC<ChartCardProps> = ({ data, title = "Test Results" }) =
                   </View>
                 </View>
                 <View className="flex-row justify-between text-xs text-muted-foreground">
-                  <Text>+{item.positive}</Text>
-                  <Text>-{item.negative}</Text>
+                  <AppText color="success" className="text-xs">+{item.positive}</AppText>
+                  <AppText color="danger" className="text-xs">- {item.negative}</AppText>
                 </View>
               </View>
             ))}

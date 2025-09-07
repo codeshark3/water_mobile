@@ -1,9 +1,19 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, useColorScheme, View } from "react-native";
 import Screen from "~/components/ui/Screen";
 import { getTestById } from "~/db/queries";
 import { Test } from "~/db/schema";
+
+const formatStatus = (status?: string | null) => {
+  if (!status) return "Pending";
+  return status
+    .replace(/[-_]+/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+};
 
 const getStatusStyle = (status: string | null | undefined) => {
   switch (status) {
@@ -16,10 +26,36 @@ const getStatusStyle = (status: string | null | undefined) => {
   }
 };
 
+function InfoRow({ label, value, isDark }: { label: string; value: string | number, isDark: boolean }) {
+  return (
+    <View style={{ flex: 1, marginHorizontal: 6, marginBottom: 12 }}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: '#6b7280', marginBottom: 4 }}>{label}</Text>
+      <Text style={{ fontSize: 17, color: isDark ? '#FFFFFF' : '#111827' }}>{String(value)}</Text>
+    </View>
+  );
+}
+
+function LabeledImage({ label, uri, isDark }: { label: string; uri?: string | null, isDark: boolean }) {
+  const baseStyle = { width: 160, height: 160, borderRadius: 12, backgroundColor: '#f3f4f6',marginHorizontal:5 } as const;
+  return (
+    <View style={{ alignItems: 'center', flex: 1, marginHorizontal: 8, marginBottom: 12 }}>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: isDark ? '#FFFFFF' : '#374151', marginBottom: 6 }}>{label}</Text>
+      {uri ? (
+        <Image source={{ uri }} style={baseStyle} resizeMode="cover" />
+      ) : (
+        <View style={[baseStyle, { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#e5e7eb' }]}>
+          <Text style={{ color: '#9ca3af' }}>No Image</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function TestDetails() {
   const { id } = useLocalSearchParams();
   const [test, setTest] = useState<Test | null>(null);
-
+  const scheme = useColorScheme();
+  const isDark = scheme === 'dark';
   useEffect(() => {
     const fetchTest = async () => {
       const result = await getTestById(Number(id));
@@ -38,11 +74,13 @@ export default function TestDetails() {
     );
   }
 
+  const statusStyle = getStatusStyle(test.syncStatus);
+
   return (
     <Screen>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <View style={{
+      <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
+        {/* <View style={{
           backgroundColor: '#fff',
           borderRadius: 16,
           padding: 20,
@@ -51,108 +89,44 @@ export default function TestDetails() {
           shadowOpacity: 0.08,
           shadowRadius: 8,
           elevation: 2,
-        }}>
-          <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 20, color: '#111827', textAlign: 'center' }}>
-            Test Details
-          </Text>
-
-          {/* Info Rows */}
-          <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151' }}>Name</Text>
-              <Text style={{ fontSize: 17, color: '#111827' }}>{test.name}</Text>
-            </View>
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151' }}>Participant ID</Text>
-              <Text style={{ fontSize: 17, color: '#111827' }}>{test.participantId}</Text>
+        }}> */}
+          {/* Header Row */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+            <Text style={{ flex: 1, fontSize: 24, fontWeight: 'bold', color: isDark ? '#FFFFFF' : '#111827' }}>Test Details</Text>
+            <View style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: statusStyle.backgroundColor }}>
+              <Text style={{ color: statusStyle.color, fontWeight: 'bold', fontSize: 14 }}>{formatStatus(test.syncStatus)}</Text>
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151' }}>Age</Text>
-              <Text style={{ fontSize: 17, color: '#111827' }}>{test.age}</Text>
-            </View>
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151' }}>Gender</Text>
-              <Text style={{ fontSize: 17, color: '#111827' }}>{test.gender}</Text>
-            </View>
+          {/* Info Grid */}
+          <View style={{ flexDirection: 'row' }}>
+            <InfoRow label="Name" value={test.name} isDark={isDark} />
+            <InfoRow label="Participant ID" value={test.participantId} isDark={isDark} />
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <InfoRow label="Age" value={test.age} isDark={isDark} />
+            <InfoRow label="Gender" value={test.gender} isDark={isDark} />
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <InfoRow label="Location" value={test.location} isDark={isDark} />
+            <InfoRow label="Created By" value={test.createdBy} isDark={isDark} />
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <InfoRow label="Created At" value={new Date(test.createdAt).toLocaleString()} isDark={isDark} />
+            <View style={{ flex: 1, marginHorizontal: 6, marginBottom: 12 }} />
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151' }}>Location</Text>
-              <Text style={{ fontSize: 17, color: '#111827' }}>{test.location}</Text>
-            </View>
-            <View style={{ flex: 1, marginLeft: 8, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{
-                alignSelf: 'flex-start',
-                borderRadius: 999,
-                paddingHorizontal: 14,
-                paddingVertical: 6,
-                ...getStatusStyle(test.syncStatus),
-                minWidth: 90,
-                alignItems: 'center',
-              }}>
-                <Text style={{ color: getStatusStyle(test.syncStatus).color, fontWeight: 'bold', fontSize: 14, textTransform: 'capitalize' }}>
-                  {test.syncStatus}
-                </Text>
-              </View>
-            </View>
+          {/* Images Section */}
+          <Text style={{ fontSize: 18, fontWeight: '700', color: '#111827', marginTop: 10, marginBottom: 8 }}>Images</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+            <LabeledImage label="Oncho" uri={test.onchoImage} isDark={isDark} />
+            <LabeledImage label="Schisto" uri={test.schistoImage} isDark={isDark} />
           </View>
-
-          {/* Images Row 1 */}
-          {(test.onchoImage || test.schistoImage) && (
-            <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 24, marginBottom: 8, gap: 10 }}>
-              {test.onchoImage && (
-                <View style={{ alignItems: 'center', marginHorizontal: 8, flex: 1 }}>
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151', marginBottom: 6 }}>Oncho</Text>
-                  <Image
-                    source={{ uri: test.onchoImage }}
-                    style={{ width: 160, height: 160, borderRadius: 12, backgroundColor: '#f3f4f6' }}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
-              {test.schistoImage && (
-                <View style={{ alignItems: 'center', marginHorizontal: 8, flex: 1 }}>
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151', marginBottom: 6 }}>Schisto</Text>
-                  <Image
-                    source={{ uri: test.schistoImage }}
-                    style={{ width: 160, height: 160, borderRadius: 12, backgroundColor: '#f3f4f6' }}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
-            </View>
-          )}
-
-          {/* Images Row 2 */}
-          {(test.lfImage || test.helminthImage) && (
-            <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 8, marginBottom: 8, gap: 10 }}>
-              {test.lfImage && (
-                <View style={{ alignItems: 'center', marginHorizontal: 8, flex: 1 }}>
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151', marginBottom: 6 }}>LF</Text>
-                  <Image
-                    source={{ uri: test.lfImage }}
-                    style={{ width: 160, height: 160, borderRadius: 12, backgroundColor: '#f3f4f6' }}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
-              {test.helminthImage && (
-                <View style={{ alignItems: 'center', marginHorizontal: 8, flex: 1 }}>
-                  <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#374151', marginBottom: 6 }}>Helminth </Text>
-                  <Image
-                    source={{ uri: test.helminthImage }}
-                    style={{ width: 160, height: 160, borderRadius: 12, backgroundColor: '#f3f4f6' }}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
-            </View>
-          )}
-        </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+            <LabeledImage label="LF" uri={test.lfImage} isDark={isDark} />
+            <LabeledImage label="Helminth" uri={test.helminthImage} isDark={isDark} />
+          </View>
+        {/* </View> */}
       </ScrollView>
     </Screen>
   );

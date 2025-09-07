@@ -13,6 +13,7 @@ import * as React from "react";
 
 
 import "~/global.css";
+  import { ThemeProvider } from "~/theme/ThemeProvider";
 
 export const DATABASE_NAME = "water";
 
@@ -71,7 +72,7 @@ export default function RootLayout() {
         options={{ enableChangeListener: true }}
         useSuspense={true}
       >
-    
+        <ThemeProvider>
           <Suspense fallback={<ActivityIndicator size="large" />}>
             <OfflineNotice />
           </Suspense>
@@ -90,6 +91,7 @@ export default function RootLayout() {
             </TouchableOpacity>
           </View> */}
        
+        </ThemeProvider>
       </SQLiteProvider>
      
     </Suspense>

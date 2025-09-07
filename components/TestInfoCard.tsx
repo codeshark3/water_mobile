@@ -1,6 +1,8 @@
 import React from "react";
 import { View, Text } from "react-native";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { useTheme } from "~/theme/ThemeProvider";
+import AppText from "./ui/AppText";
 
 interface TestInfoCardProps {
   total: number;
@@ -15,11 +17,12 @@ const TestInfoCard: React.FC<TestInfoCardProps> = ({
   negative, 
   title = "Test Summary" 
 }) => {
+  const theme = useTheme();
   const positivePercentage = total > 0 ? ((positive / total) * 100).toFixed(1) : "0";
   const negativePercentage = total > 0 ? ((negative / total) * 100).toFixed(1) : "0";
 
   return (
-    <Card className="w-full">
+    <Card style={{ backgroundColor: theme.card, borderColor: theme.cardBorder, width: '100%' }}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
@@ -27,44 +30,44 @@ const TestInfoCard: React.FC<TestInfoCardProps> = ({
         <View className="space-y-4">
           {/* Total Tests */}
           <View className="items-center p-4 bg-blue-50 rounded-lg">
-            <Text className="text-3xl font-bold text-blue-600">{total}</Text>
-            <Text className="text-sm text-muted-foreground">Total Tests</Text>
+            <AppText color="primary" className="text-3xl font-bold">{total}</AppText>
+            <AppText color="muted" className="text-sm">Total Tests</AppText>
           </View>
 
           {/* Positive Results */}
-          <View className="flex-row items-center justify-between p-3 bg-green-50 rounded-lg">
+          <View className="flex-row items-center justify-between p-3 bg-green-50 rounded-lg my-2">
             <View>
-              <Text className="text-lg font-semibold text-green-600">{positive}</Text>
-              <Text className="text-sm text-muted-foreground">Positive</Text>
+              <AppText color="success" className="text-lg font-semibold">{positive}</AppText>
+              <AppText color="muted" className="text-sm">Positive</AppText>
             </View>
-            <Text className="text-lg font-bold text-green-600">{positivePercentage}%</Text>
+            <AppText color="success" className="text-lg font-bold">{positivePercentage}%</AppText>
           </View>
 
           {/* Negative Results */}
           <View className="flex-row items-center justify-between p-3 bg-red-50 rounded-lg">
             <View>
-              <Text className="text-lg font-semibold text-red-600">{negative}</Text>
-              <Text className="text-sm text-muted-foreground">Negative</Text>
+              <AppText color="danger" className="text-lg font-semibold">{negative}</AppText>
+              <AppText color="muted" className="text-sm">Negative</AppText>
             </View>
-            <Text className="text-lg font-bold text-red-600">{negativePercentage}%</Text>
+            <AppText color="danger" className="text-lg font-bold">{negativePercentage}%</AppText>
           </View>
 
           {/* Progress Bar */}
           <View className="space-y-2">
-            <Text className="text-sm font-medium">Distribution</Text>
+            <AppText color="muted" className="text-sm font-medium">Distribution</AppText>
             <View className="flex-row h-3 bg-gray-200 rounded-full overflow-hidden">
               <View 
-                className="bg-green-500 h-full" 
-                style={{ width: `${positivePercentage}%` as any }}
+                className=" h-full" 
+                style={{ width: `${positivePercentage}%` as any , backgroundColor: theme.success }}
               />
               <View 
-                className="bg-red-500 h-full" 
-                style={{ width: `${negativePercentage}%` as any }}
+                className=" h-full" 
+                style={{ width: `${negativePercentage}%` as any , backgroundColor: theme.danger }}
               />
             </View>
             <View className="flex-row justify-between text-xs text-muted-foreground">
-              <Text>Positive: {positivePercentage}%</Text>
-              <Text>Negative: {negativePercentage}%</Text>
+                <AppText color="muted" className="text-xs">Positive: {positivePercentage}%</AppText>
+              <AppText color="muted" className="text-xs">Negative: {negativePercentage}%</AppText>
             </View>
           </View>
         </View>

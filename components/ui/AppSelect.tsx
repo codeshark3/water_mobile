@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Modal, Text, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
+import { useTheme } from "../../theme/ThemeProvider";
+import AppText from "./AppText";
 
 interface Option {
   label: string;
@@ -35,10 +37,11 @@ export default function AppSelect({
 }: AppSelectProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const selectedOption = options.find((opt) => opt.value === value);
+  const theme = useTheme();
 
   return (
     <View style={[{ width: '100%', marginBottom: 16 }, containerStyle]}>
-      {label && <Text style={[{ fontSize: 14, fontWeight: '500', marginBottom: 6, color: '#374151' }, labelStyle]}>{label}</Text>}
+      {label && <AppText style={[{ fontSize: 14, fontWeight: '500', marginBottom: 6 }, labelStyle]}>{label}</AppText>}
       <TouchableOpacity
         style={[
           {
@@ -46,20 +49,20 @@ export default function AppSelect({
             height: 44,
             borderRadius: 8,
             borderWidth: 1,
-            borderColor: error ? '#ef4444' : '#d1d5db',
+            borderColor: error ? theme.danger : theme.cardBorder,
             paddingHorizontal: 14,
             justifyContent: 'center',
-            backgroundColor: '#fff',
+            backgroundColor: theme.card,
           },
           selectStyle
         ]}
         onPress={() => setModalVisible(true)}
       >
-        <Text style={{ fontSize: 16, color: value ? '#111827' : '#9ca3af' }}>
+        <AppText style={{ fontSize: 16 }} color={value ? undefined : 'muted'}>
           {selectedOption?.label || placeholder}
-        </Text>
+        </AppText>
       </TouchableOpacity>
-      {error && <Text style={{ color: '#ef4444', fontSize: 13, marginTop: 4 }}>{error}</Text>}
+      {error && <AppText color="danger" style={{ fontSize: 13, marginTop: 4 }}>{error}</AppText>}
       <Modal
         visible={modalVisible}
         transparent
@@ -67,27 +70,27 @@ export default function AppSelect({
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <View style={{ borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fff', padding: 20 }}>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 16, textAlign: 'center', color: '#111827' }}>{label || 'Select'}</Text>
+          <View style={{ borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: theme.card, padding: 20 }}>
+            <AppText style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' }}>{label || 'Select'}</AppText>
             {options.map((option) => (
               <TouchableOpacity
                 key={option.value}
-                style={[{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' }, optionStyle]}
+                style={[{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: theme.cardBorder }, optionStyle]}
                 onPress={() => {
                   onValueChange(option.value);
                   setModalVisible(false);
                 }}
               >
-                <Text style={[
-                  { fontSize: 16, textAlign: 'center', color: value === option.value ? '#2563eb' : '#111827', fontWeight: value === option.value ? 'bold' : 'normal' },
-                  optionTextStyle
-                ]}>
+                <AppText
+                  style={[{ fontSize: 16, textAlign: 'center', fontWeight: value === option.value ? 'bold' : 'normal' }, optionTextStyle]}
+                  color={value === option.value ? 'primary' : undefined}
+                >
                   {option.label}
-                </Text>
+                </AppText>
               </TouchableOpacity>
             ))}
             <TouchableOpacity style={{ marginTop: 16, paddingVertical: 14 }} onPress={() => setModalVisible(false)}>
-              <Text style={{ fontSize: 16, color: '#ef4444', textAlign: 'center', fontWeight: 'bold' }}>Cancel</Text>
+              <AppText color="danger" style={{ fontSize: 16, textAlign: 'center', fontWeight: 'bold' }}>Cancel</AppText>
             </TouchableOpacity>
           </View>
         </View>

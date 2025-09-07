@@ -1,19 +1,24 @@
 // app/(tabs)/upload.tsx
-import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import * as Progress from "react-native-progress";
 import Screen from "~/components/ui/Screen";
-import { getPendingTests as getPendingTestsFromDB, updateTestSyncStatus as updateTestSyncStatusInDB } from "~/db/queries";
+import { getPendingTests as getPendingTestsFromDB, getDatabase } from "~/db/queries";
 import { checkConnectivity } from "~/utils/network";
 import { syncPendingTests } from "~/services/sync";
-import { getDatabase } from "~/db/queries";
+import { Button } from "~/components/ui/button";
+import AppText from "~/components/ui/AppText";
+import { useTheme } from "~/theme/ThemeProvider";
 
 export default function UploadScreen() {
+  const theme = useTheme();
   const [syncing, setSyncing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState("");
   const [totalTests, setTotalTests] = useState(0);
   const [syncedTests, setSyncedTests] = useState(0);
+  const [failedTests, setFailedTests] = useState(0);
+  const cancelRef = useRef(false);
 
   const startSync = async () => {
     const isConnected = await checkConnectivity();
@@ -24,11 +29,12 @@ export default function UploadScreen() {
 
     try {
       setSyncing(true);
-      setStatus("Starting sync...");
+      setStatus("Preparing sync...");
       setProgress(0);
       setSyncedTests(0);
+      setFailedTests(0);
+      cancelRef.current = false;
 
-      // Get pending tests for progress tracking
       const pendingTests = await getPendingTestsFromDB();
       setTotalTests(pendingTests.length);
 
@@ -38,37 +44,27 @@ export default function UploadScreen() {
         return;
       }
 
-      // Wrap syncPendingTests to track progress
-      let syncedCount = 0;
-      for (const [index, test] of pendingTests.entries()) {
-        setStatus(`Syncing test ${index + 1} of ${pendingTests.length}`);
-        try {
-          // Sync a single test by calling syncPendingTests (which syncs all, but we want progress)
-          // Instead, call sync logic for each test (simulate progress)
-          // We'll call syncPendingTests once for all, then update progress
-          // For now, just update progress as a single batch
-          // Optionally, you could refactor syncPendingTests to accept a callback for progress
-        } catch (error) {
-          // Ignore, handled in syncPendingTests
-        }
-        syncedCount = index + 1;
-        setSyncedTests(syncedCount);
-        setProgress(syncedCount / pendingTests.length);
-      }
+      const result = await syncPendingTests({
+        onStatus: (msg) => setStatus(msg),
+        onProgress: ({ index, total }) => {
+          setSyncedTests(index);
+          setProgress(total > 0 ? index / total : 0);
+        },
+        shouldCancel: () => cancelRef.current,
+      });
 
-      // Actually sync all pending tests
-      await syncPendingTests();
+      setSyncedTests(result.synced);
+      setFailedTests(result.failed);
 
       // After sync, delete all tests with syncStatus 'synced'
       const db = await getDatabase();
       await db.runAsync('DELETE FROM tests WHERE syncStatus = ?', ['synced']);
 
-      // Reset UI state
+      setStatus(
+        `Sync complete. ${result.synced} success${result.failed ? `, ${result.failed} failed` : ``}.`
+      );
       setProgress(0);
-      setSyncedTests(0);
       setTotalTests(0);
-      setStatus('Sync complete. All successfully synced tests have been removed.');
-
     } catch (error) {
       setStatus("Sync failed. Please try again.");
       console.error("Sync error:", error);
@@ -77,41 +73,64 @@ export default function UploadScreen() {
     }
   };
 
+  const cancelSync = () => {
+    cancelRef.current = true;
+    setStatus("Cancelling...");
+  };
+
   return (
     <Screen>
       <View style={styles.container}>
-        <Text style={styles.title}>Upload Tests</Text>
+        <AppText style={styles.title}>Upload Tests</AppText>
 
-        <View style={styles.card}>
-          <View style={styles.statusContainer}>
-            <Text style={styles.statusText}>{status}</Text>
-            {syncing && (
-              <Text style={styles.countText}>
-                {syncedTests} of {totalTests} tests synced
-              </Text>
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }] }>
+          {/* Status */}
+          <View style={styles.rowBetween}>
+            <AppText style={styles.statusText}>{status || "Idle"}</AppText>
+            {syncing ? (
+              <AppText color="muted" style={styles.countText}>
+                {syncedTests} / {totalTests}
+              </AppText>
+            ) : (
+              <AppText color="muted" style={styles.countText}>
+                {syncedTests} synced{failedTests ? `, ${failedTests} failed` : ``}
+              </AppText>
             )}
           </View>
 
+          {/* Progress */}
           <View style={styles.progressContainer}>
             <Progress.Bar
               progress={progress}
               width={null}
               height={8}
-              color="#007AFF"
+              color={theme.primary}
+              unfilledColor={theme.cardBorder}
+              borderWidth={0}
               borderRadius={4}
               style={styles.progressBar}
             />
+            <View style={styles.rowBetween}>
+              <AppText color="muted" style={styles.caption}>Overall progress</AppText>
+              <AppText color="muted" style={styles.caption}>{Math.round(progress * 100)}%</AppText>
+            </View>
           </View>
 
-          <Pressable
-            style={[styles.button, syncing && styles.buttonDisabled]}
-            onPress={startSync}
-            disabled={syncing}
-          >
-            <Text style={styles.buttonText}>
+          {/* Actions */}
+          <View style={styles.actionsRow}>
+            <Button onPress={startSync} disabled={syncing} style={{ flex: 1 }}>
               {syncing ? "Syncing..." : "Start Sync"}
-            </Text>
-          </Pressable>
+            </Button>
+            <View style={{ width: 12 }} />
+            <Button
+              variant="outline"
+              onPress={cancelSync}
+              disabled={!syncing}
+              style={{ flex: 1 }}
+            >
+              Cancel
+            </Button>
+          </View>
         </View>
       </View>
     </Screen>
@@ -129,40 +148,33 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   card: {
-    backgroundColor: "white",
-    borderRadius: 8,
+    borderRadius: 12,
+    borderWidth: 1,
     padding: 16,
-
+    gap: 16,
   },
-  statusContainer: {
-    marginBottom: 16,
+  rowBetween: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   statusText: {
     fontSize: 16,
-    marginBottom: 8,
   },
   countText: {
     fontSize: 14,
-    color: "#666",
   },
   progressContainer: {
-    marginBottom: 16,
+    gap: 8,
   },
   progressBar: {
     width: "100%",
   },
-  button: {
-    backgroundColor: "#007AFF",
-    padding: 16,
-    borderRadius: 8,
+  caption: {
+    fontSize: 12,
+  },
+  actionsRow: {
+    flexDirection: "row",
     alignItems: "center",
-  },
-  buttonDisabled: {
-    backgroundColor: "#ccc",
-  },
-  buttonText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "600",
   },
 });

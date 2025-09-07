@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Text, TextStyle, View, ViewStyle } from "react-native";
+import { useTheme } from "../../theme/ThemeProvider";
 
 interface CardProps {
   children: React.ReactNode;
@@ -31,25 +32,25 @@ interface CardFooterProps {
   style?: ViewStyle;
 }
 
-const Card = React.forwardRef<View, CardProps>(
-  ({ children, style }, ref) => (
+const Card = React.forwardRef<View, CardProps>(( { children, style }, ref) => {
+  const theme = useTheme();
+  return (
     <View
       ref={ref}
       style={[
         {
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: '#e5e7eb',
-          backgroundColor: '#fff',
-          // shadow styles can be added here if needed
+          borderColor: theme.cardBorder,
+          backgroundColor: theme.card,
         },
         style,
       ]}
     >
       {children}
     </View>
-  )
-);
+  );
+});
 Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<View, CardHeaderProps>(
@@ -67,34 +68,36 @@ const CardHeader = React.forwardRef<View, CardHeaderProps>(
 );
 CardHeader.displayName = "CardHeader";
 
-const CardTitle = React.forwardRef<Text, CardTitleProps>(
-  ({ children, style }, ref) => (
+const CardTitle = React.forwardRef<Text, CardTitleProps>(( { children, style }, ref) => {
+  const theme = useTheme();
+  return (
     <Text
       ref={ref}
       style={[
-        { fontWeight: '600', fontSize: 20, color: '#111827', marginBottom: 2 },
+        { fontWeight: '600', fontSize: 20, color: theme.foreground, marginBottom: 2 },
         style,
       ]}
     >
       {children}
     </Text>
-  )
-);
+  );
+});
 CardTitle.displayName = "CardTitle";
 
-const CardDescription = React.forwardRef<Text, CardDescriptionProps>(
-  ({ children, style }, ref) => (
+const CardDescription = React.forwardRef<Text, CardDescriptionProps>(( { children, style }, ref) => {
+  const theme = useTheme();
+  return (
     <Text
       ref={ref}
       style={[
-        { fontSize: 14, color: '#6b7280', marginBottom: 2 },
+        { fontSize: 14, color: theme.muted, marginBottom: 2 },
         style,
       ]}
     >
       {children}
     </Text>
-  )
-);
+  );
+});
 CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<View, CardContentProps>(

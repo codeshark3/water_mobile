@@ -1,10 +1,20 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { tests } from "~/db/schema";
-import { useRouter, useNavigation } from "expo-router";
+import type { Test } from "~/db/schema";
+import { useRouter } from "expo-router";
 import { Card } from "~/components/ui/card";
+import { useTheme } from "~/theme/ThemeProvider";
+import AppText from "./ui/AppText";
 
-type Test = typeof tests.$inferSelect;
+const formatStatus = (status?: string | null): string => {
+  if (!status) return "Pending";
+  return status
+    .replace(/[-_]+/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+};
 
 interface TestCardProps {
   test: Test;
@@ -12,55 +22,52 @@ interface TestCardProps {
 const getStatusColor = (status: string | null | undefined) => {
   switch (status) {
     case "synced":
-      return "bg-green-200"; // Light green for synced
+      return "bg-green-500"; // Light green for synced
     case "error":
-      return "bg-red-200"; // Light red for error
+      return "bg-red-500"; // Light red for error
     case "in-progress":
-      return "bg-yellow-200"; // Light yellow for syncing
+      return "bg-yellow-500"; // Light yellow for syncing
     default:
-      return "bg-gray-200"; // Default (pending)
+      return "bg-gray-500"; // Default (pending)
   }
 };
 export default function TestCard({ test }: TestCardProps) {
   const router = useRouter();
   const { id } = test;
+  const theme = useTheme();
+
+  const cardStyle = {
+    padding: 16,
+    backgroundColor: theme.card,
+    borderColor: theme.cardBorder,
+  } as const;
 
   return (
     <TouchableOpacity
       className="mb-3"
       onPress={() => {
+        const idStr = String(id ?? "");
         router.push({
           pathname: "/tests/[id]",
-          params: { id },
+          params: { id: idStr },
         });
-        router.push(`/tests/${id}`);
+        router.push(`/tests/${idStr}`);
       }}
     >
-      <Card className="p-4">
+      <Card style={cardStyle}>
         <View className="flex-row justify-between items-center mb-2">
-          <Text className="text-lg font-bold">{test.name}</Text>
-          <Text className="text-md text-gray-500">
-            ID: {test.participantId}
-          </Text>
+          <AppText className="text-lg font-bold">{test.name}</AppText>
+          <AppText color="muted" className="text-md">ID: {test.participantId}</AppText>
         </View>
         <View className="gap-1">
-          {test.syncStatus ? (
-            <Text className="text-md text-gray-700">
-              sync: {test.syncStatus}
-            </Text>
-          ) : (
-            <Text className="text-md text-gray-700">sync: pending</Text>
-          )}
-
-          <Text className="text-md text-gray-700">
-            Location: {test.location}
-          </Text>
+          <AppText className="text-xl">sync: {formatStatus(test.syncStatus)}</AppText>
+          <AppText className="text-xl">Location: {test.location}</AppText>
         </View>
         <View
           className={`gap-1 p-2 rounded ${getStatusColor(test.syncStatus)}`}
         >
-          <Text className="text-md text-red-700">
-            sync: {test.syncStatus || "pending"}
+          <Text className="text-xl text-white font-bold">
+            sync: {formatStatus(test.syncStatus)}
           </Text>
         </View>
       </Card>

@@ -2,8 +2,10 @@ import { createTest, getPendingTests, updateTestSyncStatus } from "~/db/queries"
 import { Test } from "~/db/schema";
 import { checkConnectivity } from "~/utils/network";
 
+import { getApiBaseUrl } from "~/config";
+
 // Replace with your actual API endpoint
-const API_ENDPOINT = "http://192.168.164.153:3000/flask-api/get-mobile-data";
+const API_ENDPOINT = `${getApiBaseUrl()}/flask-api/get-mobile-data`;
 
 type TestData = Omit<Test, 'id'>;
 interface UploadFile {
@@ -154,97 +156,77 @@ export const uploadTest = async (testData: TestData) => {
   }
 };
 
-export const syncPendingTests = async () => {
+export const syncPendingTests = async (options?: {
+  onProgress?: (info: { index: number; total: number; test: Test }) => void;
+  onStatus?: (message: string) => void;
+  shouldCancel?: () => boolean;
+}): Promise<{ total: number; synced: number; failed: number }> => {
   try {
     const pendingTests = await getPendingTests();
+    const total = pendingTests.length;
+    let synced = 0;
+    let failed = 0;
 
-    for (const test of pendingTests) {
+    for (let i = 0; i < pendingTests.length; i++) {
+      const test = pendingTests[i];
+
+      if (options?.shouldCancel && options.shouldCancel()) {
+        options.onStatus?.("Sync cancelled by user");
+        break;
+      }
+
+      options?.onStatus?.(`Syncing test ${i + 1} of ${total}`);
+      options?.onProgress?.({ index: i, total, test });
+
       try {
-        // Create FormData object
         const formData = new FormData();
-        
-        // Add all test data fields to FormData
         formData.append('participantId', test.participantId);
         formData.append('name', test.name);
-        formData.append('age', test.age.toString());
+        formData.append('age', String(test.age));
         formData.append('gender', test.gender);
         formData.append('location', test.location);
         formData.append('createdAt', test.createdAt);
         formData.append('createdBy', test.createdBy);
-        
-        // Add image data if present
+
         if (test.onchoImage) {
-          if (test.onchoImage.startsWith('file://')) {
-            formData.append('onchoImage', {
-              uri: test.onchoImage,
-              name: 'onchoImage.jpg',
-              type: 'image/jpeg',
-            } as any);
-          } else if (test.onchoImage.startsWith('data:')) {
-            const blob = dataURLtoBlob(test.onchoImage);
-            formData.append('onchoImage', blob, 'onchoImage.jpg');
-          }
+          formData.append('onchoImage', { uri: test.onchoImage, name: 'onchoImage.jpg', type: 'image/jpeg' } as any);
         }
         if (test.schistoImage) {
-          if (test.schistoImage.startsWith('file://')) {
-            formData.append('schistoImage', {
-              uri: test.schistoImage,
-              name: 'schistoImage.jpg',
-              type: 'image/jpeg',
-            } as any);
-          } else if (test.schistoImage.startsWith('data:')) {
-            const blob = dataURLtoBlob(test.schistoImage);
-            formData.append('schistoImage', blob, 'schistoImage.jpg');
-          }
+          formData.append('schistoImage', { uri: test.schistoImage, name: 'schistoImage.jpg', type: 'image/jpeg' } as any);
         }
         if (test.lfImage) {
-          if (test.lfImage.startsWith('file://')) {
-            formData.append('lfImage', {
-              uri: test.lfImage,
-              name: 'lfImage.jpg',
-              type: 'image/jpeg',
-            } as any);
-          } else if (test.lfImage.startsWith('data:')) {
-            const blob = dataURLtoBlob(test.lfImage);
-            formData.append('lfImage', blob, 'lfImage.jpg');
-          }
+          formData.append('lfImage', { uri: test.lfImage, name: 'lfImage.jpg', type: 'image/jpeg' } as any);
         }
         if (test.helminthImage) {
-          if (test.helminthImage.startsWith('file://')) {
-            formData.append('helminthImage', {
-              uri: test.helminthImage,
-              name: 'helminthImage.jpg',
-              type: 'image/jpeg',
-            } as any);
-          } else if (test.helminthImage.startsWith('data:')) {
-            const blob = dataURLtoBlob(test.helminthImage);
-            formData.append('helminthImage', blob, 'helminthImage.jpg');
-          }
+          formData.append('helminthImage', { uri: test.helminthImage, name: 'helminthImage.jpg', type: 'image/jpeg' } as any);
         }
 
-        // Replace with your actual API endpoint
         const response = await fetch(API_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
+          method: 'POST',
+          headers: { 'Content-Type': 'multipart/form-data' },
           body: formData,
         });
 
-        const responseData = await response.json();
-        console.log("Sync response for test", test.id, ":", responseData);
-
         if (response.ok) {
-          await updateTestSyncStatus(test.id!, "synced");
+          await updateTestSyncStatus(test.id!, 'synced');
+          synced += 1;
         } else {
-          await updateTestSyncStatus(test.id!, "failed");
+          await updateTestSyncStatus(test.id!, 'failed');
+          failed += 1;
         }
       } catch (error) {
-        console.log("Sync error for test", test.id, ":", error);
-        await updateTestSyncStatus(test.id!, "failed");
+        console.log('Sync error for test', test.id, ':', error);
+        await updateTestSyncStatus(test.id!, 'failed');
+        failed += 1;
       }
+
+      // Report progress after each test result
+      options?.onProgress?.({ index: i + 1, total, test });
     }
+
+    return { total, synced, failed };
   } catch (error) {
-    console.error("Sync error:", error);
+    console.error('Sync error:', error);
+    return { total: 0, synced: 0, failed: 0 };
   }
 };

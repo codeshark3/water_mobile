@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Pressable, Text, TextStyle, ViewStyle } from "react-native";
+import { Pressable, Text, TextStyle, ViewStyle, useColorScheme } from "react-native";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
 type ButtonSize = "sm" | "md" | "lg";
@@ -14,7 +14,7 @@ interface ButtonProps {
   textStyle?: TextStyle;
 }
 
-const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>(
+const Button = React.forwardRef<React.ComponentRef<typeof Pressable>, ButtonProps>(
   ({ 
     children, 
     onPress, 
@@ -24,6 +24,8 @@ const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>
     style,
     textStyle
   }, ref) => {
+    const scheme = useColorScheme();
+    const isDark = scheme === 'dark';
     const getButtonStyle = (): ViewStyle => {
       let backgroundColor = '#2563eb';
       let borderColor = 'transparent';
@@ -54,8 +56,13 @@ const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>
     };
     const getTextStyle = (): TextStyle => {
       let color = '#fff';
-      if (variant === 'secondary' || variant === 'outline' || variant === 'ghost') color = '#111827';
-      if (variant === 'destructive') color = '#fff';
+      if (!isDark) {
+        if (variant === 'secondary' || variant === 'outline' || variant === 'ghost') color = '#111827';
+        if (variant === 'destructive') color = '#fff';
+      } else {
+        // Dark mode: force white text for all variants
+        color = '#fff';
+      }
       let fontSize = 16;
       if (size === 'sm') fontSize = 14;
       if (size === 'lg') fontSize = 18;

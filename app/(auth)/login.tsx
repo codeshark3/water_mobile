@@ -4,6 +4,7 @@ import { Image, Text, View } from "react-native";
 import AppInput from "~/components/ui/AppInput";
 import { Button } from "~/components/ui/button";
 import Screen from "~/components/ui/Screen";
+import AppText from "~/components/ui/AppText";
 
 import { useAuthStore } from "~/store/useAuthStore";
 
@@ -29,10 +30,10 @@ export default function Login() {
           source={require("~/assets/images/icon.png")}
           className="w-24 h-24 self-center mb-6"
         />
-        <Text className="text-2xl font-bold mb-6 text-center">Login</Text>
+        <AppText className="text-2xl font-bold mb-6 text-center">Login</AppText>
 
         {error && (
-          <Text className="text-red-500 mb-4 text-center">{error}</Text>
+          <AppText color="danger" className="text-red-500 mb-4 text-center">{error}</AppText>
         )}
 
         <AppInput
@@ -64,7 +65,7 @@ export default function Login() {
         </Button>
 
         <Link href="/(auth)/register" className="mt-4 self-center">
-          <Text className="text-gray-600">Don't have an account? Sign up</Text>
+          <AppText color="muted" className="text-gray-600">Don't have an account? Sign up</AppText>
         </Link>
       </View>
     </Screen>

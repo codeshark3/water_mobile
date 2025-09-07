@@ -1,12 +1,14 @@
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Button, Image, ScrollView, Text, View } from "react-native";
+import { Alert, Button, Image, ScrollView, Text, View, Pressable, Modal, TouchableOpacity, useColorScheme } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import AppInput from "~/components/ui/AppInput";
 import AppSelect from "~/components/ui/AppSelect";
 import Screen from "~/components/ui/Screen";
 import { uploadTest } from "~/services/sync";
 import { useAuthStore } from "~/store/useAuthStore";
+
 type FormData = {
   name: string;
   age: number;
@@ -37,7 +39,8 @@ const genderOptions = [
 
 export default function CreateTest() {
   const { user } = useAuthStore();
-  
+  const scheme = useColorScheme();
+  const isDark = scheme === 'dark';
   // Form state
   const [formData, setFormData] = useState<FormData>({
     name: "",
@@ -55,6 +58,9 @@ export default function CreateTest() {
   const [schistoImage, setSchistoImage] = useState<string | null>(null);
   const [lfImage, setLfImage] = useState<string | null>(null);
   const [helminthImage, setHelminthImage] = useState<string | null>(null);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [currentEditType, setCurrentEditType] = useState<keyof TestImages | null>(null);
 
   // Update form field
   const updateField = (field: keyof FormData, value: string | number) => {
@@ -109,27 +115,57 @@ export default function CreateTest() {
     setHelminthImage(null);
   };
 
-  const pickImage = async (type: keyof TestImages) => {
+  const chooseFromLibrary = async (type: keyof TestImages) => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (perm.status !== "granted") {
+      Alert.alert("Permission required", "Please allow photo library access.");
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsEditing: true,
       quality: 1,
-      base64: true,
     });
-
     if (!result.canceled && result.assets[0]) {
-      const selectedImage = result.assets[0].uri;
-
-      if (type === "oncho") {
-        setOnchoImage(selectedImage);
-      } else if (type === "schisto") {
-        setSchistoImage(selectedImage);
-      } else if (type === "lf") {
-        setLfImage(selectedImage);
-      } else if (type === "helminth") {
-        setHelminthImage(selectedImage);
-      }
+      const uri = result.assets[0].uri;
+      setImageForType(type, uri);
     }
+  };
+
+  const takePhoto = async (type: keyof TestImages) => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (perm.status !== "granted") {
+      Alert.alert("Permission required", "Please allow camera access.");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      quality: 1,
+    });
+    if (!result.canceled && result.assets[0]) {
+      const uri = result.assets[0].uri;
+      setImageForType(type, uri);
+    }
+  };
+
+  const setImageForType = (type: keyof TestImages, uri: string | null) => {
+    if (type === "oncho") setOnchoImage(uri);
+    else if (type === "schisto") setSchistoImage(uri);
+    else if (type === "lf") setLfImage(uri);
+    else if (type === "helminth") setHelminthImage(uri);
+  };
+
+  const openImageOptions = (type: keyof TestImages, currentUri: string | null) => {
+    const options: { text: string; onPress: () => void; style?: "cancel" | "destructive" }[] = [
+      { text: "Take Photo", onPress: () => takePhoto(type) },
+      { text: "Choose from Gallery", onPress: () => chooseFromLibrary(type) },
+    ];
+    if (currentUri) {
+      options.push({ text: "View", onPress: () => { setPreviewUri(currentUri); setPreviewVisible(true); setCurrentEditType(type); } });
+      options.push({ text: "Remove", style: "destructive", onPress: () => setImageForType(type, null) });
+    }
+    options.push({ text: "Cancel", style: "cancel", onPress: () => {} });
+    Alert.alert("Select Image", "Choose an option", options);
   };
 
   const onSubmit = async () => {
@@ -183,7 +219,7 @@ export default function CreateTest() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={{ flex: 1, padding: 20 }}>
-          <Text style={{ fontSize: 20, fontWeight: "bold", marginBottom: 10 }}>
+          <Text style={{ fontSize: 20, fontWeight: "bold", marginBottom: 10, color: isDark ? '#FFFFFF' : '#111827' }}>
             Create Test
           </Text>
           
@@ -240,63 +276,112 @@ export default function CreateTest() {
           {/* Image Pickers */}
           <View style={{ marginTop: 20 }}>
             <Text
-              style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10 }}
+              style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10, color: isDark ? '#FFFFFF' : '#111827' }}
             >
               Test Images
             </Text>
 
             <View style={{ marginBottom: 15 }}>
-              <Button
-                title="Pick Oncho Image"
-                onPress={() => pickImage("oncho")}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>Oncho</Text>
+                <TouchableOpacity
+                  onPress={() => openImageOptions("oncho", onchoImage)}
+                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
+                  accessibilityLabel="Oncho image options"
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="camera" size={22} color="#fff" />
+                </TouchableOpacity>
+              </View>
               {onchoImage && (
+                <Pressable onPress={() => openImageOptions("oncho", onchoImage)}>
                 <Image
                   source={{ uri: onchoImage }}
-                  style={{ width: 100, height: 100, marginTop: 10 }}
+                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
                 />
+                </Pressable>
               )}
             </View>
 
             <View style={{ marginBottom: 15 }}>
-              <Button
-                title="Pick Schisto Image"
-                onPress={() => pickImage("schisto")}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>Schisto</Text>
+                <TouchableOpacity
+                  onPress={() => openImageOptions("schisto", schistoImage)}
+                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
+                  accessibilityLabel="Schisto image options"
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="camera" size={22} color="#fff" />
+                </TouchableOpacity>
+              </View>
               {schistoImage && (
+                <Pressable onPress={() => openImageOptions("schisto", schistoImage)}>
                 <Image
                   source={{ uri: schistoImage }}
-                  style={{ width: 100, height: 100, marginTop: 10 }}
+                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
                 />
+                </Pressable>
               )}
             </View>
 
             <View style={{ marginBottom: 15 }}>
-              <Button title="Pick LF Image" onPress={() => pickImage("lf")} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>LF</Text>
+                <TouchableOpacity
+                  onPress={() => openImageOptions("lf", lfImage)}
+                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
+                  accessibilityLabel="LF image options"
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="camera" size={22} color="#fff" />
+                </TouchableOpacity>
+              </View>
               {lfImage && (
+                <Pressable onPress={() => openImageOptions("lf", lfImage)}>
                 <Image
                   source={{ uri: lfImage }}
-                  style={{ width: 100, height: 100, marginTop: 10 }}
+                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
                 />
+                </Pressable>
               )}
             </View>
 
             <View style={{ marginBottom: 15 }}>
-              <Button
-                title="Pick Helminth Image"
-                onPress={() => pickImage("helminth")}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827'  }}>Helminth</Text>
+                <TouchableOpacity
+                  onPress={() => openImageOptions("helminth", helminthImage)}
+                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
+                  accessibilityLabel="Helminth image options"
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="camera" size={22} color="#fff" />
+                </TouchableOpacity>
+              </View>
               {helminthImage && (
+                <Pressable onPress={() => openImageOptions("helminth", helminthImage)}>
                 <Image
                   source={{ uri: helminthImage }}
-                  style={{ width: 100, height: 100, marginTop: 10 }}
+                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
                 />
+                </Pressable>
               )}
             </View>
           </View>
 
           {/* Submit Button */}
           <Button title="Create Test" onPress={onSubmit} />
+          {/* Image Preview Modal */}
+          <Modal visible={previewVisible} transparent animationType="fade" onRequestClose={() => setPreviewVisible(false)}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' }}>
+              {previewUri && (
+                <Image source={{ uri: previewUri }} style={{ width: '85%', height: '70%', resizeMode: 'contain', borderRadius: 8 }} />
+              )}
+              <View style={{ height: 16 }} />
+              <Button title="Close" onPress={() => setPreviewVisible(false)} />
+            </View>
+          </Modal>
         </View>
       </ScrollView>
     </Screen>
