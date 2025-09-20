@@ -2,17 +2,23 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
+import { getApiBaseUrl } from "~/config";
+
 // Define the AuthStore type
 type User = {
+  id: string;
   email: string;
-  password: string;
-  name?: string;
+  name: string;
+  role?: string;
+  emailVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
 } | null;
 
 type AuthState = {
   user: User;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (email: string, password: string, name: string) => void;
+  register: (email: string, password: string, name: string) => Promise<boolean>;
   logout: () => void;
   isLoading: boolean;
 };
@@ -27,24 +33,33 @@ export const useAuthStore = create<AuthState>()(
       login: async (email: string, password: string) => {
         try {
           set({ isLoading: true });
-          // Here you would typically make an API call to authenticate
-          // For now simulating a delay and success
-          await new Promise((resolve) => setTimeout(resolve, 1000));
 
           // Validate email/password
           if (!email || !password) {
             throw new Error("Email and password are required");
           }
 
-          // Set mock user data to simulate successful login
-          set({
-            user: {
-              email,
-              password,
-              name: "Test User", // Adding a mock name
+          // Make API call to authenticate
+          const response = await fetch(`${getApiBaseUrl()}/api/mobile-auth/login`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
             },
+            body: JSON.stringify({ email, password }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Login failed');
+          }
+
+          // Set user data
+          set({
+            user: data.user,
             isLoading: false,
           });
+
           router.replace("/");
           return true;
         } catch (error) {
@@ -52,28 +67,45 @@ export const useAuthStore = create<AuthState>()(
           throw error;
         }
       },
+
       register: async (email: string, password: string, name: string) => {
         try {
           set({ isLoading: true });
-          // Here you would typically make an API call to register
-          // For now simulating a delay and success
-          await new Promise((resolve) => setTimeout(resolve, 1000));
 
           // Validate inputs
           if (!email || !password || !name) {
             throw new Error("All fields are required");
           }
 
-          // Set the newly registered user
+          // Make API call to register
+          const response = await fetch(`${getApiBaseUrl()}/api/mobile-auth/register`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email, password, name }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Registration failed');
+          }
+
+          // Set user data
           set({
-            user: { email, password, name },
+            user: data.user,
             isLoading: false,
           });
+
+          router.replace("/");
+          return true;
         } catch (error) {
           set({ isLoading: false });
           throw error;
         }
       },
+
       logout: () => set({ user: null }), // Remove user on logout
     }),
     {

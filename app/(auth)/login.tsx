@@ -17,9 +17,10 @@ export default function Login() {
   const handleLogin = async () => {
     try {
       setError("");
-      login(email, password);
-    } catch (err) {
-      setError("Invalid email or password");
+      await login(email, password);
+    } catch (err: any) {
+      console.error("Login error:", err);
+      setError(err.message || "Invalid email or password");
     }
   };
 

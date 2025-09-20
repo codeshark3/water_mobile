@@ -61,6 +61,9 @@ export default function CreateTest() {
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [currentEditType, setCurrentEditType] = useState<keyof TestImages | null>(null);
+  
+  // Loading state
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Update form field
   const updateField = (field: keyof FormData, value: string | number) => {
@@ -174,6 +177,8 @@ export default function CreateTest() {
       return;
     }
 
+    setIsSubmitting(true);
+    
     try {
       const testData = {
         participantId: formData.participantId,
@@ -185,7 +190,8 @@ export default function CreateTest() {
         schistoImage: schistoImage || undefined,
         lfImage: lfImage || undefined,
         helminthImage: helminthImage || undefined,
-        createdBy: user?.email ?? "unknown",
+        createdBy: user?.email ?? "unknown@example.com",
+        userId: user?.id,  // Send user ID for direct foreign key reference
         createdAt: new Date().toISOString(),
         syncStatus: "pending" as const,
       };
@@ -210,6 +216,8 @@ export default function CreateTest() {
     } catch (error) {
       console.error("Error saving test:", error);
       Alert.alert("Error", "Failed to save test");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -371,7 +379,11 @@ export default function CreateTest() {
           </View>
 
           {/* Submit Button */}
-          <Button title="Create Test" onPress={onSubmit} />
+          <Button 
+            title={isSubmitting ? "Creating Test..." : "Create Test"} 
+            onPress={onSubmit} 
+            disabled={isSubmitting}
+          />
           {/* Image Preview Modal */}
           <Modal visible={previewVisible} transparent animationType="fade" onRequestClose={() => setPreviewVisible(false)}>
             <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' }}>

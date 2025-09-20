@@ -1,4 +1,4 @@
-export const API_BASE_URL = "http://192.168.10.153:3000";
+export const API_BASE_URL = "http://192.168.244.153:3000";
 
 // Optionally override via Expo env at build time
 export const getApiBaseUrl = () => {

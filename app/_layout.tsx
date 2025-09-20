@@ -26,7 +26,6 @@ export {
 export default function RootLayout() {
   
   SplashScreen.preventAutoHideAsync();
-  
 
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),

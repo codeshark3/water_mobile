@@ -14,6 +14,7 @@ export const createTables = async (db: SQLite.SQLiteDatabase) => {
         location TEXT NOT NULL,
         createdAt TEXT NOT NULL,
         createdBy TEXT NOT NULL,
+        userId TEXT,
         onchoImage TEXT,
         schistoImage TEXT,
         lfImage TEXT,
@@ -37,6 +38,7 @@ export interface Test {
   location: string;
   createdAt: string;
   createdBy: string;
+  userId?: string;  // User ID for foreign key reference
   onchoImage?: string;
   schistoImage?: string;
   lfImage?: string;

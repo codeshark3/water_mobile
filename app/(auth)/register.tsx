@@ -16,9 +16,10 @@ export default function Register() {
     try {
       console.log("registering");
       setError("");
-      register(email, password, name);
-    } catch (err) {
-      setError("Registration failed");
+      await register(email, password, name);
+    } catch (err: any) {
+      console.error("Registration error:", err);
+      setError(err.message || "Registration failed");
     }
   };
 

@@ -70,6 +70,9 @@ export const uploadTest = async (testData: TestData) => {
     formData.append('location', testData.location);
     formData.append('createdAt', testData.createdAt);
     formData.append('createdBy', testData.createdBy);
+    if (testData.userId) {
+      formData.append('userId', testData.userId);
+    }
     
     if (testData.onchoImage) {
       formData.append("onchoImage", {
