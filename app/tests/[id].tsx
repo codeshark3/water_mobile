@@ -1,9 +1,10 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, Text, useColorScheme, View } from "react-native";
+import { Image, ScrollView, Text, useColorScheme, View, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Screen from "~/components/ui/Screen";
-import { getTestById } from "~/db/queries";
-import { Test } from "~/db/schema";
+import { fetchTestByIdFromServer, ServerTest } from "~/services/tests";
+import { useTheme } from "~/theme/ThemeProvider";
 
 const formatStatus = (status?: string | null) => {
   if (!status) return "Pending";
@@ -53,23 +54,44 @@ function LabeledImage({ label, uri, isDark }: { label: string; uri?: string | nu
 
 export default function TestDetails() {
   const { id } = useLocalSearchParams();
-  const [test, setTest] = useState<Test | null>(null);
+  const router = useRouter();
+  const [test, setTest] = useState<ServerTest | null>(null);
+  const [loading, setLoading] = useState(true);
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
+  const theme = useTheme();
+  
   useEffect(() => {
     const fetchTest = async () => {
-      const result = await getTestById(Number(id));
-      if (result) {
+      setLoading(true);
+      try {
+        const result = await fetchTestByIdFromServer(id as string);
         setTest(result);
+      } catch (error) {
+        console.error('Error fetching test:', error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchTest();
   }, [id]);
 
+  if (loading) {
+    return (
+      <Screen>
+        <View className="flex-1 justify-center items-center">
+          <Text>Loading test details...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
   if (!test) {
     return (
       <Screen>
-        <Text>Loading...</Text>
+        <View className="flex-1 justify-center items-center">
+          <Text>Test not found</Text>
+        </View>
       </Screen>
     );
   }
@@ -93,8 +115,25 @@ export default function TestDetails() {
           {/* Header Row */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
             <Text style={{ flex: 1, fontSize: 24, fontWeight: 'bold', color: isDark ? '#FFFFFF' : '#111827' }}>Test Details</Text>
-            <View style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: statusStyle.backgroundColor }}>
-              <Text style={{ color: statusStyle.color, fontWeight: 'bold', fontSize: 14 }}>{formatStatus(test.syncStatus)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <TouchableOpacity
+                onPress={() => router.push(`/tests/${id}/edit`)}
+                style={{
+                  backgroundColor: theme.primary,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Ionicons name="pencil" size={16} color="white" />
+                <Text style={{ color: 'white', fontWeight: '600', fontSize: 14 }}>Edit</Text>
+              </TouchableOpacity>
+              <View style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: statusStyle.backgroundColor }}>
+                <Text style={{ color: statusStyle.color, fontWeight: 'bold', fontSize: 14 }}>{formatStatus(test.syncStatus)}</Text>
+              </View>
             </View>
           </View>
 
@@ -116,15 +155,15 @@ export default function TestDetails() {
             <View style={{ flex: 1, marginHorizontal: 6, marginBottom: 12 }} />
           </View>
 
-          {/* Images Section */}
-          <Text style={{ fontSize: 18, fontWeight: '700', color: '#111827', marginTop: 10, marginBottom: 8 }}>Images</Text>
+          {/* Results Section */}
+          <Text style={{ fontSize: 18, fontWeight: '700', color: isDark ? '#FFFFFF' : '#111827', marginTop: 10, marginBottom: 8 }}>Test Results</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
-            <LabeledImage label="Oncho" uri={test.onchoImage} isDark={isDark} />
-            <LabeledImage label="Schisto" uri={test.schistoImage} isDark={isDark} />
+            <InfoRow label="Oncho" value={test.oncho || 'Not tested'} isDark={isDark} />
+            <InfoRow label="Schistosomiasis" value={test.schistosomiasis || 'Not tested'} isDark={isDark} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
-            <LabeledImage label="LF" uri={test.lfImage} isDark={isDark} />
-            <LabeledImage label="Helminth" uri={test.helminthImage} isDark={isDark} />
+            <InfoRow label="Lymphatic Filariasis" value={test.lf || 'Not tested'} isDark={isDark} />
+            <InfoRow label="Helminths" value={test.helminths || 'Not tested'} isDark={isDark} />
           </View>
         {/* </View> */}
       </ScrollView>

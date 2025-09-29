@@ -12,12 +12,14 @@ interface AppInputProps extends TextInputProps {
   label?: string;
   error?: string;
   containerStyle?: any;
+  rightAdornment?: React.ReactNode;
 }
 const AppInput: React.FC<AppInputProps> = ({
   label,
   error,
   containerStyle,
   style,
+  rightAdornment,
   ...props
 }) => {
   const scheme = useColorScheme();
@@ -40,14 +42,25 @@ const AppInput: React.FC<AppInputProps> = ({
           {label}
         </Text>
       )}
-      <Input
-        className={cn(
-          'w-full h-10 rounded-md px-3 text-sm',
+      <View className="relative">
+        <Input
+          className={cn(
+            'w-full h-10 rounded-md px-3 text-sm',
+            rightAdornment && 'pr-10'
+          )}
+          style={{ backgroundColor: bgColor, color: textColor, borderColor, ...(style as object) }}
+          placeholderTextColor={placeholderColor}
+          {...props}
+        />
+        {rightAdornment && (
+          <View
+            pointerEvents="box-none"
+            className="absolute right-3 top-1/2 -translate-y-1/2"
+          >
+            {rightAdornment}
+          </View>
         )}
-        style={{ backgroundColor: bgColor, color: textColor, borderColor }}
-        placeholderTextColor={placeholderColor}
-        {...props}
-      />
+      </View>
       {error && <Text style={{ color: '#ef4444' }} className="text-sm mt-1">{error}</Text>}
     </View>
   );

@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, useColorScheme, View, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import TestCard from "~/components/TestCard";
 import AppInput from "~/components/ui/AppInput";
 import Screen from "~/components/ui/Screen";
-import { getTests } from "~/db/queries";
-import { Test } from "~/db/schema";
+import { fetchTestsFromServer, getCachedTests, setCachedTests, ServerTest } from "~/services/tests";
+import { useAuthStore } from "~/store/useAuthStore";
 import { useTheme } from "~/theme/ThemeProvider";
 
 // Add FAB component at the bottom of the screen
@@ -38,29 +38,109 @@ const FloatingActionButton = () => {
 };
 
 export default function TestsScreen() {
-  const [tests, setTests] = useState<Test[]>([]);
+  const [tests, setTests] = useState<ServerTest[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { user } = useAuthStore();
 
-  const fetchTests = async () => {
+  const fetchTests = async (useCache = true) => {
     setRefreshing(true);
-    const tests = await getTests();
-    setTests(tests);
-    setRefreshing(false);
-    
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Try cache first if requested
+      if (useCache) {
+        const cachedTests = getCachedTests(user?.id);
+        if (cachedTests) {
+          setTests(cachedTests);
+          setLoading(false);
+          setRefreshing(false);
+          return;
+        }
+      }
+
+      // Fetch from server
+      const response = await fetchTestsFromServer({
+        userId: user?.id,
+        limit: 100 // Limit for mobile performance
+      });
+
+      if (response.success) {
+        setTests(response.data);
+        setCachedTests(response.data, user?.id);
+        setError(null);
+      } else {
+        setError(response.error || 'Failed to fetch tests');
+        // Try to show cached data if available
+        const cachedTests = getCachedTests(user?.id);
+        if (cachedTests) {
+          setTests(cachedTests);
+          Alert.alert(
+            "Offline Mode", 
+            "Showing cached data. Some tests may be outdated."
+          );
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching tests:', err);
+      setError('Network error. Please check your connection.');
+      
+      // Try to show cached data if available
+      const cachedTests = getCachedTests(user?.id);
+      if (cachedTests) {
+        setTests(cachedTests);
+        Alert.alert(
+          "Offline Mode", 
+          "Showing cached data. Some tests may be outdated."
+        );
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   };
 
   useEffect(() => {
     fetchTests();
   }, []);
 
-  const filteredTests = searchText
-    ? tests.filter(
-        (test) =>
-          test.name.toLowerCase().includes(searchText.toLowerCase()) ||
-          test.participantId.toLowerCase().includes(searchText.toLowerCase())
-      )
-    : tests;
+      const filteredTests = searchText
+        ? tests.filter(
+            (test) =>
+              test.name.toLowerCase().includes(searchText.toLowerCase()) ||
+              test.participantId.toLowerCase().includes(searchText.toLowerCase()) ||
+              test.location.toLowerCase().includes(searchText.toLowerCase())
+          )
+        : tests;
+
+  if (loading && tests.length === 0) {
+    return (
+      <Screen>
+        <View className="flex-1 justify-center items-center">
+          <Text className="text-lg">Loading tests...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  if (error && tests.length === 0) {
+    return (
+      <Screen>
+        <View className="flex-1 justify-center items-center p-4">
+          <Text className="text-lg text-red-600 mb-4">Error: {error}</Text>
+          <Pressable 
+            className="bg-blue-600 px-4 py-2 rounded-lg"
+            onPress={() => fetchTests(false)}
+          >
+            <Text className="text-white font-semibold">Retry</Text>
+          </Pressable>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -82,16 +162,25 @@ export default function TestsScreen() {
           />
    
 
+        {/* Error Banner */}
+        {error && tests.length > 0 && (
+          <View className="bg-yellow-100 p-3 rounded-lg mb-4">
+            <Text className="text-yellow-800 text-sm">
+              ⚠️ {error} - Showing cached data
+            </Text>
+          </View>
+        )}
+
         {/* List */}
-        <FlatList<Test>
+        <FlatList<ServerTest>
           data={filteredTests}
           renderItem={({ item }) => (
             <View className="mb-3">
-              <TestCard test={item} />
+              <TestCard test={item as any} />
             </View>
           )}
           keyExtractor={(item) => item.id?.toString() ?? ""}
-          onRefresh={fetchTests}
+          onRefresh={() => fetchTests(false)}
           refreshing={refreshing}
           contentContainerStyle={{ paddingBottom: 120 }}
           ItemSeparatorComponent={() => <View className="h-0" />}

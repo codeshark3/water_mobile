@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import React, { useState } from "react";
 import { Image, Text, View } from "react-native";
 import AppInput from "~/components/ui/AppInput";
+import PasswordInput from "~/components/ui/PasswordInput";
 import { Button } from "~/components/ui/button";
 import Screen from "~/components/ui/Screen";
 import AppText from "~/components/ui/AppText";
@@ -46,12 +47,11 @@ export default function Login() {
           keyboardType="email-address"
         />
 
-        <AppInput
+        <PasswordInput
           label="Password"
           value={password}
           onChangeText={setPassword}
           placeholder="Enter your password"
-          secureTextEntry
         />
 
         <Button

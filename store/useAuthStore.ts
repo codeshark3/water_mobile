@@ -39,16 +39,32 @@ export const useAuthStore = create<AuthState>()(
             throw new Error("Email and password are required");
           }
 
-          // Make API call to authenticate
-          const response = await fetch(`${getApiBaseUrl()}/api/mobile-auth/login`, {
+          const base = getApiBaseUrl();
+          const url = `${base}/api/mobile-auth/login`;
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          const response = await fetch(url, {
             method: 'POST',
             headers: {
+              'Accept': 'application/json',
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({ email, password }),
+            signal: controller.signal,
+          }).catch((e) => {
+            throw new Error('Network request failed');
           });
+          clearTimeout(timeout);
 
-          const data = await response.json();
+          let data: any;
+          try {
+            data = await response.json();
+          } catch (parseError) {
+            console.error('JSON parse error:', parseError);
+            console.error('Response status:', response.status);
+            console.error('Response headers:', response.headers);
+            throw new Error(`Server returned invalid JSON (status: ${response.status})`);
+          }
 
           if (!response.ok || !data.success) {
             throw new Error(data.error || 'Login failed');
@@ -77,16 +93,29 @@ export const useAuthStore = create<AuthState>()(
             throw new Error("All fields are required");
           }
 
-          // Make API call to register
-          const response = await fetch(`${getApiBaseUrl()}/api/mobile-auth/register`, {
+          const base = getApiBaseUrl();
+          const url = `${base}/api/mobile-auth/register`;
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          const response = await fetch(url, {
             method: 'POST',
             headers: {
+              'Accept': 'application/json',
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({ email, password, name }),
+            signal: controller.signal,
+          }).catch(() => {
+            throw new Error('Network request failed');
           });
+          clearTimeout(timeout);
 
-          const data = await response.json();
+          let data: any;
+          try {
+            data = await response.json();
+          } catch {
+            throw new Error('Invalid response from server');
+          }
 
           if (!response.ok || !data.success) {
             throw new Error(data.error || 'Registration failed');

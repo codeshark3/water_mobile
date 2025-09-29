@@ -46,6 +46,120 @@ function dataURLtoBlob(dataurl: string) {
   }
 }
 
+// Function for processing images during updates using real test data
+export const processImagesForUpdate = async (
+  images: {
+    onchoImage?: string | null;
+    schistoImage?: string | null;
+    lfImage?: string | null;
+    helminthImage?: string | null;
+  },
+  testData: {
+    participantId: string;
+    name: string;
+    age: number;
+    gender: string;
+    location: string;
+    userId?: string;
+  }
+): Promise<{
+  success: boolean;
+  results?: {
+    oncho?: string;
+    schistosomiasis?: string;
+    lf?: string;
+    helminths?: string;
+  };
+  error?: string;
+}> => {
+  const API_ENDPOINT = `${getApiBaseUrl()}/api/mobile-results`;
+
+  try {
+    const formData = new FormData();
+    
+    // Add real test data
+    formData.append('participantId', testData.participantId);
+    formData.append('name', testData.name);
+    formData.append('age', testData.age.toString());
+    formData.append('gender', testData.gender);
+    formData.append('location', testData.location);
+    formData.append('createdAt', new Date().toISOString());
+    formData.append('createdBy', testData.userId || 'mobile_update');
+    if (testData.userId) {
+      formData.append('userId', testData.userId);
+    }
+    
+    // Add images if provided
+    if (images.onchoImage) {
+      formData.append("onchoImage", {
+        uri: images.onchoImage,
+        name: "oncho.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+    if (images.schistoImage) {
+      formData.append("schistoImage", {
+        uri: images.schistoImage,
+        name: "schisto.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+    if (images.lfImage) {
+      formData.append("lfImage", {
+        uri: images.lfImage,
+        name: "lf.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+    if (images.helminthImage) {
+      formData.append("helminthImage", {
+        uri: images.helminthImage,
+        name: "helminth.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+
+    const response = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    
+    // Convert numeric results to strings
+    const convertResult = (value: any): string | undefined => {
+      if (value === null || value === undefined) return undefined;
+      if (typeof value === 'number') {
+        return value === 2 ? 'positive' : value === 1 ? 'negative' : 'pending';
+      }
+      return String(value).toLowerCase();
+    };
+
+    return {
+      success: true,
+      results: {
+        oncho: convertResult(result.oncho),
+        schistosomiasis: convertResult(result.schistosomiasis),
+        lf: convertResult(result.lf),
+        helminths: convertResult(result.helminths),
+      }
+    };
+  } catch (error) {
+    console.error("Error processing images:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
+  }
+};
+
 export const uploadTest = async (testData: TestData) => {
   const isConnected = await checkConnectivity();
 
@@ -156,6 +270,152 @@ export const uploadTest = async (testData: TestData) => {
       syncStatus: "failed",
     });
     return { success: false, offline: false };
+  }
+};
+
+// Function to sync test updates to server
+// Function to update existing test using the same method as create
+export const updateExistingTest = async (testData: TestData, existingTestId: string) => {
+  const isConnected = await checkConnectivity();
+
+  if (!isConnected) {
+    // Save locally with pending status for sync later
+    await createTest({
+      ...testData,
+      syncStatus: "pending",
+    });
+    return { success: true, offline: true };
+  }
+
+  try {
+    // Create FormData object (same as uploadTest)
+    const formData = new FormData();
+    
+    // Add all test data fields to FormData
+    formData.append('participantId', testData.participantId);
+    formData.append('name', testData.name);
+    formData.append('age', testData.age.toString());
+    formData.append('gender', testData.gender);
+    formData.append('location', testData.location);
+    formData.append('createdAt', testData.createdAt);
+    formData.append('createdBy', testData.createdBy);
+    formData.append('existingTestId', existingTestId); // Add existing test ID
+    if (testData.userId) {
+      formData.append('userId', testData.userId);
+    }
+    
+    if (testData.onchoImage) {
+      formData.append("onchoImage", {
+        uri: testData.onchoImage,
+        name: "oncho.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+    if (testData.schistoImage) {
+      formData.append("schistoImage", {
+        uri: testData.schistoImage,
+        name: "schisto.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+    if (testData.lfImage) {
+      formData.append("lfImage", {
+        uri: testData.lfImage,
+        name: "lf.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+    if (testData.helminthImage) {
+      formData.append("helminthImage", {
+        uri: testData.helminthImage,
+        name: "helminth.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+
+    const response = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+      body: formData,
+    });
+
+    const responseText = await response.text();
+    let responseData;
+    try {
+      responseData = JSON.parse(responseText);
+    } catch (error) {
+      console.error("Error parsing JSON response:", error);
+      throw new Error("Invalid response from server. Please try again.");
+    }
+
+    if (response.ok) {
+      // Save locally with synced status
+      await createTest({
+        ...testData,
+        syncStatus: "synced",
+      });
+      return { success: true, offline: false };
+    } else {
+      // Save locally with failed status
+      await createTest({
+        ...testData,
+        syncStatus: "failed",
+      });
+      return { success: false, offline: false };
+    }
+  } catch (error) {
+    console.error("Error updating test:", error);
+    // Save locally with failed status
+    await createTest({
+      ...testData,
+      syncStatus: "failed",
+    });
+    return { success: false, offline: false };
+  }
+};
+
+export const syncTestUpdate = async (testData: TestData, serverTestId: string): Promise<boolean> => {
+  const isConnected = await checkConnectivity();
+  
+  if (!isConnected) {
+    console.log('No internet connection, cannot sync test update');
+    return false;
+  }
+
+  try {
+    // Use the tests API to update the existing test
+    const updateData = {
+      name: testData.name,
+      age: testData.age,
+      gender: testData.gender,
+      location: testData.location,
+      // Include ML results if available
+      ...(testData.onchoImage && { oncho: 'processed' }), // We'll need to process images again
+      ...(testData.schistoImage && { schistosomiasis: 'processed' }),
+      ...(testData.lfImage && { lf: 'processed' }),
+      ...(testData.helminthImage && { helminths: 'processed' }),
+    };
+
+    const response = await fetch(`${getApiBaseUrl()}/api/tests/${serverTestId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    return result.success;
+  } catch (error) {
+    console.error('Error syncing test update:', error);
+    return false;
   }
 };
 

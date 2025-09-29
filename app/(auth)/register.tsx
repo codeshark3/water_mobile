@@ -3,6 +3,7 @@ import { View, StyleSheet, Text, Pressable } from "react-native";
 import { Link } from "expo-router";
 
 import AppInput from "~/components/ui/AppInput";
+import PasswordInput from "~/components/ui/PasswordInput";
 import Screen from "~/components/ui/Screen";
 import { useAuthStore } from "~/store/useAuthStore";
 export default function Register() {
@@ -46,12 +47,11 @@ export default function Register() {
           keyboardType="email-address"
         />
 
-        <AppInput
+        <PasswordInput
           label="Password"
           value={password}
           onChangeText={setPassword}
           placeholder="Enter your password"
-          secureTextEntry
         />
 
         <Pressable
