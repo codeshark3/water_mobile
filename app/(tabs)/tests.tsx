@@ -18,10 +18,16 @@ const FloatingActionButton = () => {
   return (
     <Link href="/tests/create" asChild>
       <Pressable
-        className="absolute right-5 w-16 h-16 items-center justify-center rounded-full shadow-lg  bg-blue-600"
         style={{
+          position: 'absolute',
+          right: 20,
           bottom: Math.max(60, insets.bottom + 60),
-         
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: '#2563EB',
+          alignItems: 'center',
+          justifyContent: 'center',
           borderColor: isDark ? 'transparent' : theme.cardBorder,
           borderWidth: isDark ? 0 : 1,
           elevation: 8,
@@ -29,6 +35,7 @@ const FloatingActionButton = () => {
           shadowOpacity: 0.2,
           shadowRadius: 6,
           shadowOffset: { width: 0, height: 3 },
+          zIndex: 1000,
         }}
       >
         <Ionicons name="add" size={32} color={theme.white} />

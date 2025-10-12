@@ -1,4 +1,3 @@
-import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/tabs";
 import React, { useEffect } from "react";
 import { Platform, View, Text, TouchableOpacity, useColorScheme } from "react-native";
@@ -8,7 +7,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "~/components/HapticTab";
 
 import { FontAwesome, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useAuthStore } from "~/store/useAuthStore";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import * as NavigationBar from "expo-navigation-bar";
 
@@ -127,13 +125,7 @@ function AndroidTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 }
 
 export default function TabLayout() {
-  const { user } = useAuthStore();
   const colorScheme = useColorScheme();
-  
-  if (!user) {
-    return <Redirect href="/login" />;
-  }
-  
   const isAndroid = Platform.OS === "android";
 
   useEffect(() => {
@@ -144,7 +136,6 @@ export default function TabLayout() {
   }, [colorScheme, isAndroid]);
 
   return (
-    
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -196,6 +187,6 @@ export default function TabLayout() {
             ),
           }}
         />
-      </Tabs>  
+      </Tabs>
   );
 }

@@ -3,48 +3,11 @@ import { Test } from "~/db/schema";
 import { checkConnectivity } from "~/utils/network";
 
 import { getApiBaseUrl } from "~/config";
+import { appendImages } from "~/features/multi-image";
 
 // Replace with your actual API endpoint
 const API_ENDPOINT = `${getApiBaseUrl()}/flask-api/get-mobile-data`;
 
-type TestData = Omit<Test, 'id'>;
-interface UploadFile {
-  name: string;
-  type: string;
-  uri: string;
-}
-
-// Function to convert base64/dataURL to Blob
-function dataURLtoBlob(dataurl: string) {
-  try {
-    // Check if it's a data URL (starts with data:)
-    if (dataurl.startsWith('data:')) {
-      const arr = dataurl.split(',');
-      const match = arr[0].match(/:(.*?);/);
-      if (!match) throw new Error('Invalid data URL format');
-      const mime = match[1];
-      const bstr = atob(arr[1]);
-      let n = bstr.length;
-      const u8arr = new Uint8Array(n);
-      while(n--) {
-        u8arr[n] = bstr.charCodeAt(n);
-      }
-      return new Blob([u8arr], {type: mime});
-    } else {
-      // Handle plain base64 string
-      const byteString = atob(dataurl);
-      const ab = new ArrayBuffer(byteString.length);
-      const ia = new Uint8Array(ab);
-      for (let i = 0; i < byteString.length; i++) {
-        ia[i] = byteString.charCodeAt(i);
-      }
-      return new Blob([ab], { type: 'image/jpeg' }); // Default to JPEG if no mime type
-    }
-  } catch (error) {
-    console.error('Error converting image:', error);
-    throw new Error('Invalid image data');
-  }
-}
 
 // Function for processing images during updates using real test data
 export const processImagesForUpdate = async (
@@ -84,40 +47,12 @@ export const processImagesForUpdate = async (
     formData.append('gender', testData.gender);
     formData.append('location', testData.location);
     formData.append('createdAt', new Date().toISOString());
-    formData.append('createdBy', testData.userId || 'mobile_update');
-    if (testData.userId) {
-      formData.append('userId', testData.userId);
-    }
+    formData.append('createdBy',  'vrUTe8M2mdQAfXkX6VIO8ltNDrmZpB0h');
+   
+    formData.append('userId','vrUTe8M2mdQAfXkX6VIO8ltNDrmZpB0h');
     
-    // Add images if provided
-    if (images.onchoImage) {
-      formData.append("onchoImage", {
-        uri: images.onchoImage,
-        name: "oncho.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (images.schistoImage) {
-      formData.append("schistoImage", {
-        uri: images.schistoImage,
-        name: "schisto.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (images.lfImage) {
-      formData.append("lfImage", {
-        uri: images.lfImage,
-        name: "lf.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (images.helminthImage) {
-      formData.append("helminthImage", {
-        uri: images.helminthImage,
-        name: "helminth.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
+    // Add images respecting the feature flag
+    appendImages(formData, images);
 
     const response = await fetch(API_ENDPOINT, {
       method: "POST",
@@ -160,7 +95,7 @@ export const processImagesForUpdate = async (
   }
 };
 
-export const uploadTest = async (testData: TestData) => {
+export const uploadTest = async (testData: Omit<Test, 'id'>) => {
   const isConnected = await checkConnectivity();
 
   if (!isConnected) {
@@ -188,34 +123,13 @@ export const uploadTest = async (testData: TestData) => {
       formData.append('userId', testData.userId);
     }
     
-    if (testData.onchoImage) {
-      formData.append("onchoImage", {
-        uri: testData.onchoImage,
-        name: "oncho.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (testData.schistoImage) {
-      formData.append("schistoImage", {
-        uri: testData.schistoImage,
-        name: "schisto.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-      if (testData.lfImage) {
-      formData.append("lfImage", {
-        uri: testData.lfImage,
-        name: "lf.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (testData.helminthImage) {
-      formData.append("helminthImage", {
-        uri: testData.helminthImage,
-        name: "helminth.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
+    // Add images respecting the feature flag
+    appendImages(formData, {
+      onchoImage: testData.onchoImage,
+      schistoImage: testData.schistoImage,
+      lfImage: testData.lfImage,
+      helminthImage: testData.helminthImage,
+    });
     
     
     console.log("Sending request to:", API_ENDPOINT);
@@ -275,7 +189,7 @@ export const uploadTest = async (testData: TestData) => {
 
 // Function to sync test updates to server
 // Function to update existing test using the same method as create
-export const updateExistingTest = async (testData: TestData, existingTestId: string) => {
+export const updateExistingTest = async (testData: Omit<Test, 'id'>, existingTestId: string) => {
   const isConnected = await checkConnectivity();
 
   if (!isConnected) {
@@ -304,34 +218,13 @@ export const updateExistingTest = async (testData: TestData, existingTestId: str
       formData.append('userId', testData.userId);
     }
     
-    if (testData.onchoImage) {
-      formData.append("onchoImage", {
-        uri: testData.onchoImage,
-        name: "oncho.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (testData.schistoImage) {
-      formData.append("schistoImage", {
-        uri: testData.schistoImage,
-        name: "schisto.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (testData.lfImage) {
-      formData.append("lfImage", {
-        uri: testData.lfImage,
-        name: "lf.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
-    if (testData.helminthImage) {
-      formData.append("helminthImage", {
-        uri: testData.helminthImage,
-        name: "helminth.jpg",
-        type: "image/jpeg",
-      } as any);
-    }
+    // Add images respecting the feature flag
+    appendImages(formData, {
+      onchoImage: testData.onchoImage,
+      schistoImage: testData.schistoImage,
+      lfImage: testData.lfImage,
+      helminthImage: testData.helminthImage,
+    });
 
     const response = await fetch(API_ENDPOINT, {
       method: "POST",
@@ -376,7 +269,7 @@ export const updateExistingTest = async (testData: TestData, existingTestId: str
   }
 };
 
-export const syncTestUpdate = async (testData: TestData, serverTestId: string): Promise<boolean> => {
+export const syncTestUpdate = async (testData: Test, serverTestId: string): Promise<boolean> => {
   const isConnected = await checkConnectivity();
   
   if (!isConnected) {
@@ -451,18 +344,13 @@ export const syncPendingTests = async (options?: {
         formData.append('createdAt', test.createdAt);
         formData.append('createdBy', test.createdBy);
 
-        if (test.onchoImage) {
-          formData.append('onchoImage', { uri: test.onchoImage, name: 'onchoImage.jpg', type: 'image/jpeg' } as any);
-        }
-        if (test.schistoImage) {
-          formData.append('schistoImage', { uri: test.schistoImage, name: 'schistoImage.jpg', type: 'image/jpeg' } as any);
-        }
-        if (test.lfImage) {
-          formData.append('lfImage', { uri: test.lfImage, name: 'lfImage.jpg', type: 'image/jpeg' } as any);
-        }
-        if (test.helminthImage) {
-          formData.append('helminthImage', { uri: test.helminthImage, name: 'helminthImage.jpg', type: 'image/jpeg' } as any);
-        }
+        // Add images respecting the feature flag
+        appendImages(formData, {
+          onchoImage: test.onchoImage,
+          schistoImage: test.schistoImage,
+          lfImage: test.lfImage,
+          helminthImage: test.helminthImage,
+        });
 
         const response = await fetch(API_ENDPOINT, {
           method: 'POST',
