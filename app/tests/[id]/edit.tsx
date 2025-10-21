@@ -38,10 +38,7 @@ export default function EditTest() {
   });
 
   const [images, setImages] = useState({
-    onchoImage: null as string | null,
-    schistoImage: null as string | null,
-    lfImage: null as string | null,
-    helminthImage: null as string | null,
+    testImage: null as string | null,
   });
 
   useEffect(() => {
@@ -61,10 +58,7 @@ export default function EditTest() {
           // Note: Server tests don't have image URIs, they have result strings
           // For editing, we'll keep the existing images or allow new ones
           setImages({
-            onchoImage: null, // Server doesn't store image URIs
-            schistoImage: null,
-            lfImage: null,
-            helminthImage: null,
+            testImage: null, // Server doesn't store image URIs
           });
         }
       } catch (error) {
@@ -155,10 +149,7 @@ export default function EditTest() {
         age: formData.age,
         gender: formData.gender,
         location: formData.location,
-        onchoImage: images.onchoImage || undefined,
-        schistoImage: images.schistoImage || undefined,
-        lfImage: images.lfImage || undefined,
-        helminthImage: images.helminthImage || undefined,
+        testImage: images.testImage || undefined,
         createdBy: user?.email ?? "unknown@example.com",
         userId: user?.id,
         createdAt: new Date().toISOString(),
@@ -258,62 +249,17 @@ export default function EditTest() {
         <AppText className="text-lg font-semibold mb-4 mt-6">Images</AppText>
 
         <View className="space-y-4">
-          {/* Oncho Image */}
+          {/* Test Image */}
           <View>
-            <AppText className="text-sm font-medium mb-2">Oncho Image</AppText>
+            <AppText className="text-sm font-medium mb-2">Test Image</AppText>
             <Button
               variant="outline"
-              onPress={() => openImageOptions("onchoImage")}
+              onPress={() => openImageOptions("testImage")}
               disabled={isProcessingImages}
             >
-              {isProcessingImages ? "Processing..." : (images.onchoImage ? "Change Oncho Image" : "Select Oncho Image")}
+              {isProcessingImages ? "Processing..." : (images.testImage ? "Change Test Image" : "Select Test Image")}
             </Button>
-            {images.onchoImage && (
-              <AppText className="text-xs text-green-600">✓ Image selected</AppText>
-            )}
-          </View>
-
-          {/* Schisto Image */}
-          <View>
-            <AppText className="text-sm font-medium mb-2">Schistosomiasis Image</AppText>
-            <Button
-              variant="outline"
-              onPress={() => openImageOptions("schistoImage")}
-              disabled={isProcessingImages}
-            >
-              {isProcessingImages ? "Processing..." : (images.schistoImage ? "Change Schisto Image" : "Select Schisto Image")}
-            </Button>
-            {images.schistoImage && (
-              <AppText className="text-xs text-green-600">✓ Image selected</AppText>
-            )}
-          </View>
-
-          {/* LF Image */}
-          <View>
-            <AppText className="text-sm font-medium mb-2">Lymphatic Filariasis Image</AppText>
-            <Button
-              variant="outline"
-              onPress={() => openImageOptions("lfImage")}
-              disabled={isProcessingImages}
-            >
-              {isProcessingImages ? "Processing..." : (images.lfImage ? "Change LF Image" : "Select LF Image")}
-            </Button>
-            {images.lfImage && (
-              <AppText className="text-xs text-green-600">✓ Image selected</AppText>
-            )}
-          </View>
-
-          {/* Helminth Image */}
-          <View>
-            <AppText className="text-sm font-medium mb-2">Helminth Image</AppText>
-            <Button
-              variant="outline"
-              onPress={() => openImageOptions("helminthImage")}
-              disabled={isProcessingImages}
-            >
-              {isProcessingImages ? "Processing..." : (images.helminthImage ? "Change Helminth Image" : "Select Helminth Image")}
-            </Button>
-            {images.helminthImage && (
+            {images.testImage && (
               <AppText className="text-xs text-green-600">✓ Image selected</AppText>
             )}
           </View>

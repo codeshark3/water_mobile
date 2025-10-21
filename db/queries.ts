@@ -16,8 +16,8 @@ export const createTest = async (test: Omit<Test, 'id'>): Promise<Test> => {
   const result = await database.runAsync(
     `INSERT INTO tests (
       participantId, name, age, gender, location, createdAt, createdBy, 
-      onchoImage, schistoImage, lfImage, helminthImage, syncStatus
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      testImage, syncStatus
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       test.participantId,
       test.name,
@@ -26,10 +26,7 @@ export const createTest = async (test: Omit<Test, 'id'>): Promise<Test> => {
       test.location,
       test.createdAt,
       test.createdBy,
-      test.onchoImage || null,
-      test.schistoImage || null,
-      test.lfImage || null,
-      test.helminthImage || null,
+      test.testImage || null,
       test.syncStatus
     ]
   );

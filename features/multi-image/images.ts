@@ -1,18 +1,12 @@
 import { ENABLE_MULTI_IMAGE_UPLOAD } from "~/config";
 
 type ImageInputs = {
-  onchoImage?: string | null;
-  schistoImage?: string | null;
-  lfImage?: string | null;
-  helminthImage?: string | null;
+  testImage?: string | null;
 };
 
 export function appendImages(formData: FormData, images: ImageInputs) {
   const entries: Array<{ key: string; uri?: string | null; name: string }> = [
-    { key: "onchoImage", uri: images.onchoImage, name: "oncho.jpg" },
-    { key: "schistoImage", uri: images.schistoImage, name: "schisto.jpg" },
-    { key: "lfImage", uri: images.lfImage, name: "lf.jpg" },
-    { key: "helminthImage", uri: images.helminthImage, name: "helminth.jpg" },
+    { key: "testImage", uri: images.testImage, name: "test.jpg" },
   ];
 
   if (!ENABLE_MULTI_IMAGE_UPLOAD) {

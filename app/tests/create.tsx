@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import { router, Stack } from "expo-router";
+import { router, Stack, Link } from "expo-router";
 import React, { useState } from "react";
 import { Alert, Button, Image, ScrollView, Text, View, Pressable, Modal, TouchableOpacity, useColorScheme } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,11 +25,8 @@ type FormErrors = {
   participantId?: string;
 };
 
-type TestImages = {
-  oncho: string | null;
-  schisto: string | null;
-  lf: string | null;
-  helminth: string | null;
+type TestImage = {
+  testImage: string | null;
 };
 
 const genderOptions = [
@@ -53,14 +50,15 @@ export default function CreateTest() {
   // Form errors
   const [errors, setErrors] = useState<FormErrors>({});
   
-  // Image states
-  const [onchoImage, setOnchoImage] = useState<string | null>(null);
-  const [schistoImage, setSchistoImage] = useState<string | null>(null);
-  const [lfImage, setLfImage] = useState<string | null>(null);
-  const [helminthImage, setHelminthImage] = useState<string | null>(null);
+  // Image state
+  const [testImage, setTestImage] = useState<string | null>(null);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewVisible, setPreviewVisible] = useState(false);
-  const [currentEditType, setCurrentEditType] = useState<keyof TestImages | null>(null);
+  const [currentEditType, setCurrentEditType] = useState<keyof TestImage | null>(null);
+  
+  // Analysis modal state
+  const [analysisModalVisible, setAnalysisModalVisible] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
   
   // Loading state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,13 +110,10 @@ export default function CreateTest() {
       participantId: "",
     });
     setErrors({});
-    setOnchoImage(null);
-    setSchistoImage(null);
-    setLfImage(null);
-    setHelminthImage(null);
+    setTestImage(null);
   };
 
-  const chooseFromLibrary = async (type: keyof TestImages) => {
+  const chooseFromLibrary = async (type: keyof TestImage) => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (perm.status !== "granted") {
       Alert.alert("Permission required", "Please allow photo library access.");
@@ -135,7 +130,7 @@ export default function CreateTest() {
     }
   };
 
-  const takePhoto = async (type: keyof TestImages) => {
+  const takePhoto = async (type: keyof TestImage) => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (perm.status !== "granted") {
       Alert.alert("Permission required", "Please allow camera access.");
@@ -151,14 +146,11 @@ export default function CreateTest() {
     }
   };
 
-  const setImageForType = (type: keyof TestImages, uri: string | null) => {
-    if (type === "oncho") setOnchoImage(uri);
-    else if (type === "schisto") setSchistoImage(uri);
-    else if (type === "lf") setLfImage(uri);
-    else if (type === "helminth") setHelminthImage(uri);
+  const setImageForType = (type: keyof TestImage, uri: string | null) => {
+    if (type === "testImage") setTestImage(uri);
   };
 
-  const openImageOptions = (type: keyof TestImages, currentUri: string | null) => {
+  const openImageOptions = (type: keyof TestImage, currentUri: string | null) => {
     const options: { text: string; onPress: () => void; style?: "cancel" | "destructive" }[] = [
       { text: "Take Photo", onPress: () => takePhoto(type) },
       { text: "Choose from Gallery", onPress: () => chooseFromLibrary(type) },
@@ -186,10 +178,7 @@ export default function CreateTest() {
         age: formData.age,
         gender: formData.gender,
         location: formData.location,
-        onchoImage: onchoImage || undefined,
-        schistoImage: schistoImage || undefined,
-        lfImage: lfImage || undefined,
-        helminthImage: helminthImage || undefined,
+        testImage: testImage || undefined,
         createdBy: user?.email ?? "unknown@example.com",
         userId: user?.id,  // Send user ID for direct foreign key reference
         createdAt: new Date().toISOString(),
@@ -200,22 +189,29 @@ export default function CreateTest() {
 
       if (result.offline) {
         Alert.alert(
-          "Offline Mode",
-          "Test saved locally and will be uploaded when online"
+          "No Internet Connection",
+          "Please check your internet connection and try again. Database functionality is disabled."
         );
       } else if (result.success) {
-        Alert.alert("Success", "Test created and uploaded successfully!");
+        // Show analysis results in modal if available, otherwise show success message
+        if (result.analysis) {
+          setAnalysisResult(result.analysis);
+          setAnalysisModalVisible(true);
+        } else {
+          Alert.alert("Success", "Test created and uploaded successfully!");
+        }
+        
        // resetForm();
         //router.push("/(tabs)/tests");
       } else {
         Alert.alert(
-          "Warning",
-          "Test saved locally but upload failed. Will retry later."
+          "Upload Failed",
+          "Failed to upload test. Please check your connection and try again."
         );
       }
     } catch (error) {
-      console.error("Error saving test:", error);
-      Alert.alert("Error", "Failed to save test");
+      console.error("Error uploading test:", error);
+      Alert.alert("Error", "Failed to upload test. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -281,98 +277,32 @@ export default function CreateTest() {
             placeholder="Enter location"
           />
 
-          {/* Image Pickers */}
+          {/* Test Image */}
           <View style={{ marginTop: 20 }}>
             <Text
               style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10, color: isDark ? '#FFFFFF' : '#111827' }}
             >
-              Test Images
+              Test Image
             </Text>
 
             <View style={{ marginBottom: 15 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>Oncho</Text>
+                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>Test Image</Text>
                 <TouchableOpacity
-                  onPress={() => openImageOptions("oncho", onchoImage)}
+                  onPress={() => openImageOptions("testImage", testImage)}
                   style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
-                  accessibilityLabel="Oncho image options"
+                  accessibilityLabel="Test image options"
                   accessibilityRole="button"
                 >
                   <Ionicons name="camera" size={22} color="#fff" />
                 </TouchableOpacity>
               </View>
-              {onchoImage && (
-                <Pressable onPress={() => openImageOptions("oncho", onchoImage)}>
-                <Image
-                  source={{ uri: onchoImage }}
+              {testImage && (
+                <Pressable onPress={() => openImageOptions("testImage", testImage)}>
+                  <Image
+                    source={{ uri: testImage }}
                     style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
-                />
-                </Pressable>
-              )}
-            </View>
-
-            <View style={{ marginBottom: 15 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>Schisto</Text>
-                <TouchableOpacity
-                  onPress={() => openImageOptions("schisto", schistoImage)}
-                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
-                  accessibilityLabel="Schisto image options"
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="camera" size={22} color="#fff" />
-                </TouchableOpacity>
-              </View>
-              {schistoImage && (
-                <Pressable onPress={() => openImageOptions("schisto", schistoImage)}>
-                <Image
-                  source={{ uri: schistoImage }}
-                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
-                />
-                </Pressable>
-              )}
-            </View>
-
-            <View style={{ marginBottom: 15 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827' }}>LF</Text>
-                <TouchableOpacity
-                  onPress={() => openImageOptions("lf", lfImage)}
-                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
-                  accessibilityLabel="LF image options"
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="camera" size={22} color="#fff" />
-                </TouchableOpacity>
-              </View>
-              {lfImage && (
-                <Pressable onPress={() => openImageOptions("lf", lfImage)}>
-                <Image
-                  source={{ uri: lfImage }}
-                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
-                />
-                </Pressable>
-              )}
-            </View>
-
-            <View style={{ marginBottom: 15 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <Text style={{ fontWeight: '600', color: isDark ? '#FFFFFF' : '#111827'  }}>Helminth</Text>
-                <TouchableOpacity
-                  onPress={() => openImageOptions("helminth", helminthImage)}
-                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' }}
-                  accessibilityLabel="Helminth image options"
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="camera" size={22} color="#fff" />
-                </TouchableOpacity>
-              </View>
-              {helminthImage && (
-                <Pressable onPress={() => openImageOptions("helminth", helminthImage)}>
-                <Image
-                  source={{ uri: helminthImage }}
-                    style={{ width: 120, height: 120, marginTop: 10, borderRadius: 8 }}
-                />
+                  />
                 </Pressable>
               )}
             </View>
@@ -392,6 +322,153 @@ export default function CreateTest() {
               )}
               <View style={{ height: 16 }} />
               <Button title="Close" onPress={() => setPreviewVisible(false)} />
+            </View>
+          </Modal>
+
+          {/* Analysis Results Modal - Scrollable */}
+          <Modal visible={analysisModalVisible} transparent animationType="slide" onRequestClose={() => setAnalysisModalVisible(false)}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+              <View style={{ 
+                backgroundColor: isDark ? '#1F2937' : '#FFFFFF', 
+                borderRadius: 16, 
+                padding: 20, 
+                width: '95%', 
+                maxHeight: '85%',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.3,
+                shadowRadius: 8,
+                elevation: 8,
+              }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                  <Text style={{ 
+                    fontSize: 20, 
+                    fontWeight: 'bold', 
+                    color: isDark ? '#FFFFFF' : '#111827',
+                    flex: 1
+                  }}>
+                    AI Analysis Results
+                  </Text>
+                  <TouchableOpacity 
+                    onPress={() => setAnalysisModalVisible(false)}
+                    style={{ padding: 8 }}
+                  >
+                    <Ionicons name="close-circle" size={24} color={isDark ? '#9CA3AF' : '#6B7280'} />
+                  </TouchableOpacity>
+                </View>
+                
+                {analysisResult && (
+                  <ScrollView 
+                    style={{ maxHeight: 400 }}
+                    showsVerticalScrollIndicator={true}
+                    contentContainerStyle={{ paddingRight: 8 }}
+                  >
+                    <View style={{ marginBottom: 16 }}>
+                      <Text style={{ 
+                        fontWeight: '600', 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        marginBottom: 8,
+                        fontSize: 16
+                      }}>
+                        Description:
+                      </Text>
+                      <View style={{ 
+                        backgroundColor: isDark ? '#374151' : '#F3F4F6', 
+                        padding: 12, 
+                        borderRadius: 8,
+                        borderLeftWidth: 3,
+                        borderLeftColor: '#2563EB'
+                      }}>
+                        <Text style={{ 
+                          color: isDark ? '#D1D5DB' : '#374151', 
+                          fontSize: 14,
+                          lineHeight: 20
+                        }}>
+                          {analysisResult.description || 'N/A'}
+                        </Text>
+                      </View>
+                    </View>
+                    
+                    <View style={{ marginBottom: 16 }}>
+                      <Text style={{ 
+                        fontWeight: '600', 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        marginBottom: 8,
+                        fontSize: 16
+                      }}>
+                        Confidence:
+                      </Text>
+                      <Text style={{ 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        fontSize: 14,
+                        backgroundColor: isDark ? '#374151' : '#F3F4F6',
+                        padding: 8,
+                        borderRadius: 6
+                      }}>
+                        {analysisResult.confidence || 'N/A'}
+                      </Text>
+                    </View>
+                    
+                    <View style={{ marginBottom: 16 }}>
+                      <Text style={{ 
+                        fontWeight: '600', 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        marginBottom: 8,
+                        fontSize: 16
+                      }}>
+                        Filename:
+                      </Text>
+                      <Text style={{ 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        fontSize: 14,
+                        backgroundColor: isDark ? '#374151' : '#F3F4F6',
+                        padding: 8,
+                        borderRadius: 6
+                      }}>
+                        {analysisResult.filename || 'N/A'}
+                      </Text>
+                    </View>
+                    
+                    <View style={{ marginBottom: 16 }}>
+                      <Text style={{ 
+                        fontWeight: '600', 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        marginBottom: 8,
+                        fontSize: 16
+                      }}>
+                        Timestamp:
+                      </Text>
+                      <Text style={{ 
+                        color: isDark ? '#D1D5DB' : '#374151', 
+                        fontSize: 14,
+                        backgroundColor: isDark ? '#374151' : '#F3F4F6',
+                        padding: 8,
+                        borderRadius: 6
+                      }}>
+                        {analysisResult.timestamp || 'N/A'}
+                      </Text>
+                    </View>
+                  </ScrollView>
+                )}
+                
+                <View style={{ marginTop: 20, flexDirection: 'row', justifyContent: 'center' }}>
+                  <TouchableOpacity
+                    onPress={() => setAnalysisModalVisible(false)}
+                    style={{
+                      backgroundColor: '#2563EB',
+                      paddingHorizontal: 24,
+                      paddingVertical: 12,
+                      borderRadius: 8,
+                      alignItems: 'center',
+                      minWidth: 100
+                    }}
+                  >
+                    <Text style={{ color: 'white', fontWeight: '600', fontSize: 16 }}>
+                      Close
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
           </Modal>
         </View>

@@ -5,17 +5,14 @@ import { checkConnectivity } from "~/utils/network";
 import { getApiBaseUrl } from "~/config";
 import { appendImages } from "~/features/multi-image";
 
-// Replace with your actual API endpoint
-const API_ENDPOINT = `${getApiBaseUrl()}/flask-api/get-mobile-data`;
+// Use Next.js API endpoint for test uploads
+const API_ENDPOINT = `${getApiBaseUrl()}/api/mobile-results`;
 
 
 // Function for processing images during updates using real test data
 export const processImagesForUpdate = async (
   images: {
-    onchoImage?: string | null;
-    schistoImage?: string | null;
-    lfImage?: string | null;
-    helminthImage?: string | null;
+    testImage?: string | null;
   },
   testData: {
     participantId: string;
@@ -28,10 +25,7 @@ export const processImagesForUpdate = async (
 ): Promise<{
   success: boolean;
   results?: {
-    oncho?: string;
-    schistosomiasis?: string;
-    lf?: string;
-    helminths?: string;
+    test?: string;
   };
   error?: string;
 }> => {
@@ -80,10 +74,7 @@ export const processImagesForUpdate = async (
     return {
       success: true,
       results: {
-        oncho: convertResult(result.oncho),
-        schistosomiasis: convertResult(result.schistosomiasis),
-        lf: convertResult(result.lf),
-        helminths: convertResult(result.helminths),
+        test: convertResult(result.test),
       }
     };
   } catch (error) {
@@ -95,16 +86,75 @@ export const processImagesForUpdate = async (
   }
 };
 
+// Function to analyze image using OpenAI
+export const analyzeImageWithOpenAI = async (imageUri: string): Promise<{
+  success: boolean;
+  analysis?: any;
+  error?: string;
+}> => {
+  try {
+    // Convert image URI to base64
+    const response = await fetch(imageUri);
+    const blob = await response.blob();
+    
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        // Remove data:image/...;base64, prefix
+        const base64Data = result.split(',')[1];
+        resolve(base64Data || '');
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
+    // Call OpenAI analysis API
+    const analysisResponse = await fetch(`${getApiBaseUrl()}/api/analyze-image`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        image: base64,
+        filename: 'test_image.jpg',
+        mimeType: 'image/jpeg'
+      })
+    });
+
+    if (!analysisResponse.ok) {
+      throw new Error(`OpenAI analysis failed: ${analysisResponse.statusText}`);
+    }
+
+    const analysis = await analysisResponse.json();
+    return {
+      success: true,
+      analysis
+    };
+  } catch (error) {
+    console.error("Error analyzing image with OpenAI:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
+  }
+};
+
+// Standalone function to analyze an image with OpenAI (useful for testing or manual analysis)
+export const analyzeTestImage = async (imageUri: string): Promise<{
+  success: boolean;
+  analysis?: any;
+  error?: string;
+}> => {
+  return await analyzeImageWithOpenAI(imageUri);
+};
+
 export const uploadTest = async (testData: Omit<Test, 'id'>) => {
   const isConnected = await checkConnectivity();
 
   if (!isConnected) {
-    // Save locally with pending status
-    await createTest({
-      ...testData,
-      syncStatus: "pending",
-    });
-    return { success: true, offline: true };
+    // Database functionality disabled - just return offline status
+    return { success: false, offline: false };
   }
  
   try {
@@ -125,10 +175,7 @@ export const uploadTest = async (testData: Omit<Test, 'id'>) => {
     
     // Add images respecting the feature flag
     appendImages(formData, {
-      onchoImage: testData.onchoImage,
-      schistoImage: testData.schistoImage,
-      lfImage: testData.lfImage,
-      helminthImage: testData.helminthImage,
+      testImage: testData.testImage,
     });
     
     
@@ -162,27 +209,15 @@ export const uploadTest = async (testData: Omit<Test, 'id'>) => {
     console.log("Upload response:", responseData);
 
     if (response.ok) {
-      // Save locally with synced status
-      await createTest({
-        ...testData,
-        syncStatus: "synced",
-      });
-      return { success: true, offline: false };
+      // Database functionality disabled - just return success with analysis
+      return { success: true, offline: false, analysis: responseData.analysis };
     } else {
-      // Save locally with failed status
-      await createTest({
-        ...testData,
-        syncStatus: "failed",
-      });
+      // Database functionality disabled - just return failure
       return { success: false, offline: false };
     }
   } catch (error) {
     console.log("Upload error:", error);
-    // Save locally with failed status
-    await createTest({
-      ...testData,
-      syncStatus: "failed",
-    });
+    // Database functionality disabled - just return failure
     return { success: false, offline: false };
   }
 };
@@ -193,12 +228,8 @@ export const updateExistingTest = async (testData: Omit<Test, 'id'>, existingTes
   const isConnected = await checkConnectivity();
 
   if (!isConnected) {
-    // Save locally with pending status for sync later
-    await createTest({
-      ...testData,
-      syncStatus: "pending",
-    });
-    return { success: true, offline: true };
+    // Database functionality disabled - just return offline status
+    return { success: false, offline: true };
   }
 
   try {
@@ -220,10 +251,7 @@ export const updateExistingTest = async (testData: Omit<Test, 'id'>, existingTes
     
     // Add images respecting the feature flag
     appendImages(formData, {
-      onchoImage: testData.onchoImage,
-      schistoImage: testData.schistoImage,
-      lfImage: testData.lfImage,
-      helminthImage: testData.helminthImage,
+      testImage: testData.testImage,
     });
 
     const response = await fetch(API_ENDPOINT, {
@@ -244,72 +272,23 @@ export const updateExistingTest = async (testData: Omit<Test, 'id'>, existingTes
     }
 
     if (response.ok) {
-      // Save locally with synced status
-      await createTest({
-        ...testData,
-        syncStatus: "synced",
-      });
+      // Database functionality disabled - just return success
       return { success: true, offline: false };
     } else {
-      // Save locally with failed status
-      await createTest({
-        ...testData,
-        syncStatus: "failed",
-      });
+      // Database functionality disabled - just return failure
       return { success: false, offline: false };
     }
   } catch (error) {
     console.error("Error updating test:", error);
-    // Save locally with failed status
-    await createTest({
-      ...testData,
-      syncStatus: "failed",
-    });
+    // Database functionality disabled - just return failure
     return { success: false, offline: false };
   }
 };
 
 export const syncTestUpdate = async (testData: Test, serverTestId: string): Promise<boolean> => {
-  const isConnected = await checkConnectivity();
-  
-  if (!isConnected) {
-    console.log('No internet connection, cannot sync test update');
-    return false;
-  }
-
-  try {
-    // Use the tests API to update the existing test
-    const updateData = {
-      name: testData.name,
-      age: testData.age,
-      gender: testData.gender,
-      location: testData.location,
-      // Include ML results if available
-      ...(testData.onchoImage && { oncho: 'processed' }), // We'll need to process images again
-      ...(testData.schistoImage && { schistosomiasis: 'processed' }),
-      ...(testData.lfImage && { lf: 'processed' }),
-      ...(testData.helminthImage && { helminths: 'processed' }),
-    };
-
-    const response = await fetch(`${getApiBaseUrl()}/api/tests/${serverTestId}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(updateData),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Server responded with status: ${response.status}`);
-    }
-
-    const result = await response.json();
-    return result.success;
-  } catch (error) {
-    console.error('Error syncing test update:', error);
-    return false;
-  }
+  // Database functionality disabled - return false
+  console.log('Database functionality disabled - syncTestUpdate not available');
+  return false;
 };
 
 export const syncPendingTests = async (options?: {
@@ -317,67 +296,7 @@ export const syncPendingTests = async (options?: {
   onStatus?: (message: string) => void;
   shouldCancel?: () => boolean;
 }): Promise<{ total: number; synced: number; failed: number }> => {
-  try {
-    const pendingTests = await getPendingTests();
-    const total = pendingTests.length;
-    let synced = 0;
-    let failed = 0;
-
-    for (let i = 0; i < pendingTests.length; i++) {
-      const test = pendingTests[i];
-
-      if (options?.shouldCancel && options.shouldCancel()) {
-        options.onStatus?.("Sync cancelled by user");
-        break;
-      }
-
-      options?.onStatus?.(`Syncing test ${i + 1} of ${total}`);
-      options?.onProgress?.({ index: i, total, test });
-
-      try {
-        const formData = new FormData();
-        formData.append('participantId', test.participantId);
-        formData.append('name', test.name);
-        formData.append('age', String(test.age));
-        formData.append('gender', test.gender);
-        formData.append('location', test.location);
-        formData.append('createdAt', test.createdAt);
-        formData.append('createdBy', test.createdBy);
-
-        // Add images respecting the feature flag
-        appendImages(formData, {
-          onchoImage: test.onchoImage,
-          schistoImage: test.schistoImage,
-          lfImage: test.lfImage,
-          helminthImage: test.helminthImage,
-        });
-
-        const response = await fetch(API_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'multipart/form-data' },
-          body: formData,
-        });
-
-        if (response.ok) {
-          await updateTestSyncStatus(test.id!, 'synced');
-          synced += 1;
-        } else {
-          await updateTestSyncStatus(test.id!, 'failed');
-          failed += 1;
-        }
-      } catch (error) {
-        console.log('Sync error for test', test.id, ':', error);
-        await updateTestSyncStatus(test.id!, 'failed');
-        failed += 1;
-      }
-
-      // Report progress after each test result
-      options?.onProgress?.({ index: i + 1, total, test });
-    }
-
-    return { total, synced, failed };
-  } catch (error) {
-    console.error('Sync error:', error);
-    return { total: 0, synced: 0, failed: 0 };
-  }
+  // Database functionality disabled - return empty results
+  options?.onStatus?.("Database functionality disabled");
+  return { total: 0, synced: 0, failed: 0 };
 };

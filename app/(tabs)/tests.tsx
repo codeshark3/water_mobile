@@ -129,6 +129,7 @@ export default function TestsScreen() {
         <View className="flex-1 justify-center items-center">
           <Text className="text-lg">Loading tests...</Text>
         </View>
+        <FloatingActionButton />
       </Screen>
     );
   }
@@ -145,6 +146,7 @@ export default function TestsScreen() {
             <Text className="text-white font-semibold">Retry</Text>
           </Pressable>
         </View>
+        <FloatingActionButton />
       </Screen>
     );
   }
